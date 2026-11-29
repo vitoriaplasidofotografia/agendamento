@@ -172,6 +172,34 @@ a.zap:hover{text-decoration:underline}
 .login h1{text-align:center;margin-bottom:12px;font-size:24px}
 .login .btn{width:100%;margin-top:12px}
 .atualiza{font-size:11px;color:var(--soft);text-align:right;margin-top:6px}
+
+.lot-resumo{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lot-stat{background:var(--bg2);border:1px solid var(--line);border-radius:var(--raio-p);padding:9px 13px;min-width:108px}
+.lot-stat .lot-valor{font-size:19px;font-weight:600;line-height:1.1;color:var(--ink)}
+.lot-stat .lot-rotulo{font-size:11px;color:var(--soft);margin-top:2px}
+.lot-legenda{display:flex;gap:16px;font-size:12px;color:var(--soft);margin-bottom:8px}
+.lot-legenda span{display:inline-flex;align-items:center;gap:6px}
+.lot-chip{width:10px;height:10px;border-radius:3px;display:inline-block}
+.lot-chart-wrap{position:relative;overflow-x:auto}
+.lot-chart-wrap svg{display:block}
+.lot-barra-ocupado{fill:var(--red)}
+.lot-barra-livre{fill:var(--green)}
+.lot-eixo{fill:var(--soft);font-size:10px;font-family:var(--sans)}
+.lot-eixo.lot-fds{fill:var(--ink);font-weight:600}
+.lot-grid{stroke:var(--line);stroke-width:1}
+.lot-base{stroke:var(--line-forte);stroke-width:1}
+.lot-grupo{cursor:pointer}
+.lot-grupo rect{transition:opacity .1s}
+.lot-grupo:hover rect{opacity:.8}
+.lot-tooltip{position:absolute;pointer-events:none;opacity:0;transition:opacity .08s;background:var(--panel);border:1px solid var(--line-forte);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(15,15,15,.12);max-width:220px;z-index:5}
+.lot-tooltip .lt-titulo{font-weight:600;margin-bottom:4px;color:var(--ink)}
+.lot-tooltip .lt-linha{display:flex;justify-content:space-between;gap:10px;color:var(--soft)}
+.lot-tooltip .lt-linha b{color:var(--ink);font-weight:600}
+.lot-tooltip .lt-horarios{margin-top:6px;color:var(--soft);line-height:1.5}
+.lot-tabela{border-collapse:collapse;width:100%;margin-top:4px;font-size:12.5px}
+.lot-tabela th,.lot-tabela td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.lot-tabela th{color:var(--soft);font-weight:500}
+.lot-tabela td.lot-num{text-align:right;font-variant-numeric:tabular-nums}
 .modal-fundo{position:fixed;inset:0;background:rgba(10,14,20,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
 .modal-caixa{background:#fff;border-radius:18px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto;padding:22px;box-shadow:0 16px 40px rgba(15,15,15,.25)}
 .modal-caixa h2{font-family:var(--disp);font-size:19px;margin:0 0 4px;color:var(--ink)}
@@ -248,6 +276,7 @@ a.zap:hover{text-decoration:underline}
       <button class="aba" id="aba-calendario" type="button">Calendário</button>
       <button class="aba" id="aba-relatorio" type="button">Relatório</button>
       <button class="aba" id="aba-extrato" type="button">Extrato</button>
+      <button class="aba" id="aba-lotacao" type="button">Lotação</button>
     </div>
 
     <div class="card" id="card-filtros">
@@ -500,6 +529,26 @@ a.zap:hover{text-decoration:underline}
       <div class="card">
         <div class="bloco-titulo">Saídas (lançadas por você)</div>
         <div id="extrato-saidas"></div>
+      </div>
+    </div>
+
+    <div id="view-lotacao" hidden>
+      <div class="card">
+        <div class="bloco-titulo">Lotação da agenda</div>
+        <p class="atualiza" style="text-align:left;margin:-6px 0 10px">Quantos horários já estão ocupados e quantos seguem livres, dia a dia, até o fim da agenda de Natal.</p>
+        <div class="lot-resumo" id="lot-resumo"></div>
+        <div class="lot-legenda">
+          <span><i class="lot-chip" style="background:var(--red)"></i>Ocupado</span>
+          <span><i class="lot-chip" style="background:var(--green)"></i>Livre</span>
+        </div>
+        <div class="lot-chart-wrap">
+          <svg id="lot-svg"></svg>
+          <div class="lot-tooltip" id="lot-tooltip"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="bloco-titulo">Dia a dia</div>
+        <table class="lot-tabela" id="lot-tabela"></table>
       </div>
     </div>
 
@@ -972,6 +1021,107 @@ function desenharRelatorio() {
   });
   construirPizza('pizza-pacotes', porPacote);
   construirPizza('pizza-cenarios', porCenario);
+}
+
+/* ---------- aba Lotação ---------- */
+let lotacaoCarregouAlgumaVez = false;
+
+async function carregarLotacao() {
+  try {
+    const r = await chamar({ acao: 'capacidade_dias', senha: senha });
+    if (!r.ok) return;
+    desenharLotacao(r.dias || []);
+  } catch (e) {}
+}
+
+function desenharLotacao(diasTodos) {
+  // só o futuro pra frente faz sentido mostrar como "lotação" (datas passadas vêm sempre com livres=0)
+  const agora = new Date();
+  const hoje = agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0') + '-' + String(agora.getDate()).padStart(2, '0');
+  const dias = diasTodos.filter((d) => d.data >= hoje);
+  if (!dias.length) return;
+
+  const totalOcup = dias.reduce((s, d) => s + d.ocupados, 0);
+  const totalLivre = dias.reduce((s, d) => s + d.livres, 0);
+  const diasCheios = dias.filter((d) => (d.ocupados + d.livres) > 0 && d.livres === 0).length;
+  const pct = (totalOcup + totalLivre) > 0 ? Math.round((totalOcup / (totalOcup + totalLivre)) * 100) : 0;
+  $('lot-resumo').innerHTML =
+    '<div class="lot-stat"><div class="lot-valor">' + pct + '%</div><div class="lot-rotulo">lotação no período</div></div>' +
+    '<div class="lot-stat"><div class="lot-valor">' + totalLivre + '</div><div class="lot-rotulo">horários livres</div></div>' +
+    '<div class="lot-stat"><div class="lot-valor">' + totalOcup + '</div><div class="lot-rotulo">já marcados</div></div>' +
+    '<div class="lot-stat"><div class="lot-valor">' + diasCheios + '</div><div class="lot-rotulo">dias já lotados</div></div>';
+
+  const W = 880, H = 280, padL = 30, padR = 10, padT = 10, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = dias.length, gap = 5;
+  const barW = (plotW - gap * (n - 1)) / n;
+  const maxTotal = Math.max(...dias.map((d) => d.ocupados + d.livres), 1);
+  const niceMax = Math.ceil(maxTotal / 2) * 2;
+  const y = (v) => padT + plotH - (v / niceMax) * plotH;
+
+  const svg = $('lot-svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', H);
+
+  let html = '';
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const v = (niceMax / steps) * i;
+    const yy = y(v);
+    html += '<line class="lot-grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '"></line>';
+    html += '<text class="lot-eixo" x="' + (padL - 6) + '" y="' + (yy + 3) + '" text-anchor="end">' + Math.round(v) + '</text>';
+  }
+
+  dias.forEach((d, i) => {
+    const x = padL + i * (barW + gap);
+    const hOcup = (d.ocupados / niceMax) * plotH;
+    const hLivre = (d.livres / niceMax) * plotH;
+    const yBase = padT + plotH;
+    const g = 2;
+    const yOcupTop = yBase - hOcup;
+    const yLivreTop = yOcupTop - hLivre - (hLivre > 0 && hOcup > 0 ? g : 0);
+    html += '<g class="lot-grupo" data-i="' + i + '">';
+    if (d.ocupados > 0) html += '<rect class="lot-barra-ocupado" x="' + x + '" y="' + yOcupTop + '" width="' + barW + '" height="' + hOcup + '" rx="3"></rect>';
+    if (d.livres > 0) html += '<rect class="lot-barra-livre" x="' + x + '" y="' + yLivreTop + '" width="' + barW + '" height="' + hLivre + '" rx="3"></rect>';
+    if (d.ocupados + d.livres === 0) html += '<rect x="' + x + '" y="' + (yBase - 2) + '" width="' + barW + '" height="2" fill="var(--line)"></rect>';
+    const destaque = d.dia_semana === 'dom' || d.dia_semana === 'sáb';
+    const diaMes = Number(d.data.slice(8, 10));
+    html += '<text class="lot-eixo' + (destaque ? ' lot-fds' : '') + '" x="' + (x + barW / 2) + '" y="' + (H - padB + 14) + '" text-anchor="middle">' + diaMes + '</text>';
+    html += '</g>';
+  });
+  html += '<line class="lot-base" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + (padT + plotH) + '" y2="' + (padT + plotH) + '"></line>';
+  svg.innerHTML = html;
+
+  const tooltip = $('lot-tooltip');
+  const wrap = document.querySelector('.lot-chart-wrap');
+  svg.querySelectorAll('.lot-grupo').forEach((g) => {
+    const d = dias[+g.dataset.i];
+    g.addEventListener('mousemove', (e) => {
+      const rect = wrap.getBoundingClientRect();
+      const dd = d.data.slice(8, 10), mm = d.data.slice(5, 7);
+      const horarios = d.horarios_livres.length ? d.horarios_livres.join(', ') : '— nenhum —';
+      tooltip.innerHTML =
+        '<div class="lt-titulo">' + dd + '/' + mm + ' (' + d.dia_semana + ')</div>' +
+        '<div class="lt-linha"><span>Ocupado</span><b>' + d.ocupados + '</b></div>' +
+        '<div class="lt-linha"><span>Livre</span><b>' + d.livres + '</b></div>' +
+        '<div class="lt-horarios">' + horarios + '</div>';
+      tooltip.style.opacity = '1';
+      let left = e.clientX - rect.left + 14;
+      if (left + 220 > rect.width) left = e.clientX - rect.left - 234;
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = (e.clientY - rect.top - 10) + 'px';
+    });
+    g.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+  });
+
+  const semanaNome = { dom: 'domingo', seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', 'sáb': 'sábado' };
+  let th = '<tr><th>Data</th><th>Dia</th><th class="lot-num">Ocupado</th><th class="lot-num">Livre</th><th>Horários livres</th></tr>';
+  let rows = dias.map((d) => {
+    const dd = d.data.slice(8, 10), mm = d.data.slice(5, 7);
+    return '<tr><td>' + dd + '/' + mm + '</td><td>' + (semanaNome[d.dia_semana] || d.dia_semana) + '</td><td class="lot-num">' + d.ocupados + '</td><td class="lot-num">' + d.livres + '</td><td>' + (d.horarios_livres.join(', ') || '—') + '</td></tr>';
+  }).join('');
+  $('lot-tabela').innerHTML = th + rows;
 }
 
 /* ---------- aba Extrato ---------- */
@@ -1905,23 +2055,25 @@ $('filtro-limpar').addEventListener('click', () => {
   board.addEventListener('click', (e) => { if (moveu) { e.stopPropagation(); moveu = false; } }, true);
 })();
 function trocarAba(ativa) {
-  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato' };
-  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato' };
+  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato', lotacao: 'aba-lotacao' };
+  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato', lotacao: 'view-lotacao' };
   Object.keys(abas).forEach((k) => {
     $(abas[k]).classList.toggle('ativa', k === ativa);
     $(views[k]).hidden = k !== ativa;
   });
   document.querySelector('.wrap').classList.toggle('kanban-aberto', ativa === 'kanban');
-  $('card-filtros').hidden = ativa === 'negociacao' || ativa === 'calendario' || ativa === 'extrato';
+  $('card-filtros').hidden = ativa === 'negociacao' || ativa === 'calendario' || ativa === 'extrato' || ativa === 'lotacao';
   if (ativa === 'calendario' && !calCarregouAlgumaVez) { calCarregouAlgumaVez = true; carregarCalendario(); }
   if (ativa === 'relatorio') desenharRelatorio();
   if (ativa === 'extrato' && !extratoCarregouAlgumaVez) { extratoCarregouAlgumaVez = true; carregarExtrato(); }
+  if (ativa === 'lotacao' && !lotacaoCarregouAlgumaVez) { lotacaoCarregouAlgumaVez = true; carregarLotacao(); }
 }
 $('aba-lista').addEventListener('click', () => trocarAba('lista'));
 $('aba-financeiro').addEventListener('click', () => trocarAba('financeiro'));
 $('aba-meta').addEventListener('click', () => trocarAba('meta'));
 $('aba-kanban').addEventListener('click', () => trocarAba('kanban'));
 $('aba-negociacao').addEventListener('click', () => trocarAba('negociacao'));
+$('aba-lotacao').addEventListener('click', () => trocarAba('lotacao'));
 $('aba-anuncios').addEventListener('click', () => trocarAba('anuncios'));
 $('aba-calendario').addEventListener('click', () => trocarAba('calendario'));
 $('aba-relatorio').addEventListener('click', () => trocarAba('relatorio'));
