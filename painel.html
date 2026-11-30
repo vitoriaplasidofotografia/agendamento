@@ -308,6 +308,9 @@ a.zap:hover{text-decoration:underline}
 
     <div id="view-lista">
       <div class="card">
+        <button class="btn prim" id="btn-novo-agendamento" type="button" style="width:100%">+ Novo agendamento manual</button>
+      </div>
+      <div class="card">
         <label for="busca-whatsapp">Buscar por nome ou WhatsApp</label>
         <input type="text" id="busca-whatsapp" placeholder="Ex.: Maria ou 51999999999">
         <div class="filtros-lista">
@@ -2558,6 +2561,111 @@ $('cal-mes-prox').addEventListener('click', () => {
   calMesAtual = new Date(calMesAtual.getFullYear(), calMesAtual.getMonth() + 1, 1);
   carregarCalendario();
 });
+
+/* ---------- Novo agendamento manual ---------- */
+function abrirModalNovoAgendamento() {
+  let html = '<button class="modal-fechar" id="modal-fechar" type="button">&times;</button>';
+  html += '<h2>Novo agendamento manual</h2>';
+  html += '<p class="atualiza" style="text-align:left;margin:0 0 10px">Use pra lançar um agendamento que você combinou por fora (WhatsApp, etc.). Confirma os dados com a cliente antes de salvar.</p>';
+
+  html += '<div class="modal-secao">Sessão</div>';
+  html += '<label for="nag-data">Data</label><input type="date" id="nag-data">';
+  html += '<label for="nag-horario">Horário</label><select id="nag-horario"><option value="">Escolha a data primeiro</option></select>';
+  html += '<label for="nag-pacote">Pacote</label><select id="nag-pacote"><option value="">Escolha a data primeiro</option></select>';
+  html += '<label for="nag-cenario">Cenário</label><select id="nag-cenario"><option value="">Selecione</option>' + CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('') + '</select>';
+  html += '<p id="nag-preco" class="atualiza" style="text-align:left;margin:4px 0 0"></p>';
+
+  html += '<div class="modal-secao">Cliente</div>';
+  html += '<label for="nag-nome">Nome completo</label><input type="text" id="nag-nome" placeholder="Nome da cliente">';
+  html += '<label for="nag-whatsapp">WhatsApp (com DDD)</label><input type="text" id="nag-whatsapp" placeholder="Ex.: 51999999999" inputmode="numeric">';
+  html += '<label for="nag-email">E-mail</label><input type="text" id="nag-email" placeholder="email@exemplo.com">';
+  html += '<label for="nag-pessoas">Pessoas (máx. 4)</label><select id="nag-pessoas">' + [1, 2, 3, 4].map((n) => '<option value="' + n + '">' + n + '</option>').join('') + '</select>';
+  html += '<label for="nag-criancas">Nome e idade das crianças (se houver)</label><input type="text" id="nag-criancas" placeholder="Ex.: Sofia (5 anos)">';
+  html += '<label for="nag-adultos">Nome dos outros adultos (se houver)</label><input type="text" id="nag-adultos" placeholder="Opcional">';
+  html += '<label for="nag-origem">Origem</label><select id="nag-origem"><option value="">Não informado</option>' + ORIGENS.map((o) => '<option value="' + o + '">' + o + '</option>').join('') + '</select>';
+
+  html += '<button class="btn prim" id="nag-salvar" type="button" style="width:100%;margin-top:14px">Criar agendamento</button>';
+  html += '<p id="nag-msg" style="font-size:12px;color:var(--danger);margin:8px 0 0;text-align:right"></p>';
+
+  $('modal-caixa').innerHTML = html;
+  $('modal-fundo').hidden = false;
+  $('modal-fechar').addEventListener('click', fecharModal);
+
+  let pacotesDoDia = [];
+
+  async function atualizarPorData() {
+    const data = $('nag-data').value;
+    const horarioSel = $('nag-horario'), pacoteSel = $('nag-pacote');
+    $('nag-preco').textContent = '';
+    if (!data) return;
+    horarioSel.innerHTML = '<option value="">Buscando horários…</option>';
+    pacoteSel.innerHTML = '<option value="">Buscando pacotes…</option>';
+    try {
+      const [rh, rc] = await Promise.all([
+        chamar({ acao: 'horarios_reagendar', senha: senha, data: data }),
+        fetch(API_URL + '?acao=config&data=' + data).then((x) => x.json()),
+      ]);
+      const livres = rh.ok ? rh.horarios : [];
+      horarioSel.innerHTML = livres.length
+        ? livres.map((h) => '<option value="' + h + '">' + h + '</option>').join('')
+        : '<option value="">Sem horário livre nesse dia</option>';
+      pacotesDoDia = rc.ok ? rc.pacotes : [];
+      pacoteSel.innerHTML = pacotesDoDia.length
+        ? pacotesDoDia.map((p) => '<option value="' + p.nome + '">' + p.nome + ' — ' + p.valor_txt + '</option>').join('')
+        : '<option value="">Pacote indisponível</option>';
+      atualizarPreco();
+    } catch (e) {
+      horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
+      pacoteSel.innerHTML = '<option value="">Erro ao buscar</option>';
+    }
+  }
+
+  function atualizarPreco() {
+    const p = pacotesDoDia.find((x) => x.nome === $('nag-pacote').value);
+    $('nag-preco').textContent = p ? 'Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt + (p.desconto_semana ? ' · com desconto de semana' : '') : '';
+  }
+
+  $('nag-data').addEventListener('change', atualizarPorData);
+  $('nag-pacote').addEventListener('change', atualizarPreco);
+
+  $('nag-salvar').addEventListener('click', async () => {
+    const msg = $('nag-msg');
+    const botao = $('nag-salvar');
+    const corpo = {
+      acao: 'reservar',
+      senha: senha,
+      data: $('nag-data').value,
+      inicio: $('nag-horario').value,
+      nome: $('nag-nome').value.trim(),
+      whatsapp: $('nag-whatsapp').value.replace(/\D/g, ''),
+      email: $('nag-email').value.trim(),
+      pacote: $('nag-pacote').value,
+      cenario: $('nag-cenario').value,
+      pessoas: Number($('nag-pessoas').value),
+      nome_criancas: $('nag-criancas').value.trim(),
+      nome_adultos: $('nag-adultos').value.trim(),
+      aceite: true,
+    };
+    const origemEscolhida = $('nag-origem').value;
+    if (!corpo.data || !corpo.inicio) { msg.textContent = 'Escolha a data e o horário.'; return; }
+    if (!corpo.pacote) { msg.textContent = 'Escolha o pacote.'; return; }
+    if (!corpo.cenario) { msg.textContent = 'Escolha o cenário.'; return; }
+    if (!corpo.nome) { msg.textContent = 'Informe o nome da cliente.'; return; }
+    msg.textContent = '';
+    botao.disabled = true; botao.textContent = 'Salvando…';
+    try {
+      const r = await chamar(corpo);
+      if (!r.ok) { msg.textContent = r.erro; botao.disabled = false; botao.textContent = 'Criar agendamento'; return; }
+      if (origemEscolhida) await chamar({ acao: 'origem', senha: senha, id: r.id, origem: origemEscolhida });
+      fecharModal();
+      await carregar();
+    } catch (e) {
+      msg.textContent = 'Não consegui salvar. Tente de novo.';
+      botao.disabled = false; botao.textContent = 'Criar agendamento';
+    }
+  });
+}
+$('btn-novo-agendamento').addEventListener('click', abrirModalNovoAgendamento);
 
 /* já logada nesta aba? entra direto */
 if (lerSenha()) { senha = lerSenha(); entrarPainel(); }
