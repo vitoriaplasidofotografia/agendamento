@@ -234,6 +234,9 @@ a.zap:hover{text-decoration:underline}
 .dia-slot .quem{flex:1;text-align:right;color:var(--soft);min-width:0;overflow-wrap:anywhere}
 .dia-slot.ocupado{cursor:pointer}
 .dia-slot.ocupado .quem{color:var(--ink)}
+.dia-slot.pendente{background:var(--red-soft);border-radius:8px;padding:9px 8px;margin:0 -8px}
+.dia-slot.pendente .hora,.dia-slot.pendente .quem{color:var(--red)}
+.dia-slot.pendente .quem::after{content:' · pré-agendado';font-weight:600;font-size:11.5px}
 .btn-lapis{appearance:none;border:0;background:none;cursor:pointer;font-size:13px;padding:0 0 0 6px;line-height:1;vertical-align:middle}
 .edicao-sinal{display:flex;gap:6px;align-items:center;justify-content:flex-end}
 .edicao-sinal input{width:100px;border:1px solid var(--line-forte);border-radius:8px;padding:4px 8px;font-size:13px;text-align:right}
@@ -2539,7 +2542,7 @@ async function abrirDiaCalendario(dataIso) {
   horarios.forEach((h) => {
     const ag = agendadosNoDia.find((a) => a.inicio === h);
     const row = document.createElement('div');
-    row.className = 'dia-slot' + (ag ? ' ocupado' : '');
+    row.className = 'dia-slot' + (ag ? ' ocupado' : '') + (ag && ag.status === STATUS_AGUARDA ? ' pendente' : '');
     const hora = document.createElement('span'); hora.className = 'hora'; hora.textContent = h;
     const quem = document.createElement('span'); quem.className = 'quem';
     if (ag) {
