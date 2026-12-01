@@ -632,12 +632,23 @@ const FOTO_EXTRA_PROMO_LOTE = [9.90, 11.90, 14.90];
 const LOTE_NOMES = ['1º lote', '2º lote', '3º lote'];
 const PRECO_FOTO_EXTRA = FOTO_EXTRA_CHEIA_LOTE[0];
 const PRECO_FOTO_EXTRA_ACIMA5 = FOTO_EXTRA_PROMO_LOTE[0];
-function valorFotosExtras(q, lote) {
+/* ensaios a partir de 26/11/2026: tabela nova por faixa de quantidade, não depende mais do lote */
+const FOTO_EXTRA_NOVA_DESDE = '2026-11-26';
+const FOTO_EXTRA_NOVA_FAIXAS = [
+  { ate: 4, valor: 14.90 },
+  { ate: 9, valor: 12.90 },
+  { ate: Infinity, valor: 9.90 },
+];
+function valorFotosExtras(q, lote, data) {
   q = Math.max(0, q || 0);
+  if (data && String(data) >= FOTO_EXTRA_NOVA_DESDE) {
+    const faixa = FOTO_EXTRA_NOVA_FAIXAS.find(function (f) { return q <= f.ate; });
+    return q * faixa.valor;
+  }
   const i = Math.min(Math.max(lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
   return q * (q <= 4 ? FOTO_EXTRA_CHEIA_LOTE[i] : FOTO_EXTRA_PROMO_LOTE[i]);
 }
-function extrasValorDe(a) { return valorFotosExtras(a.fotos_extras || 0, a.lote); }
+function extrasValorDe(a) { return valorFotosExtras(a.fotos_extras || 0, a.lote, a.data); }
 /* fotos impressas extras: preço fixo, não varia por lote */
 const PRECO_FOTO_IMPRESSA = 5;
 function valorFotosImpressas(q) { return Math.max(0, q || 0) * PRECO_FOTO_IMPRESSA; }
@@ -1825,8 +1836,15 @@ function abrirModalFinanceiro(a) {
   if (a.status !== STATUS_CANC) {
     html += linhaModal('Restante (70%)', formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt)) + ' · ' + (a.saldo_pago ? 'pago' : 'pendente'));
     html += '<button class="btn ' + (a.saldo_pago ? 'ghost' : 'prim') + '" id="modal-saldo-botao" type="button" style="width:100%;margin-top:4px">' + (a.saldo_pago ? 'Desfazer pago pacote' : 'Marcar pago pacote') + '</button>';
-    const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
-    html += '<div class="modal-secao">Fotos extras (' + LOTE_NOMES[idxLote] + ' · até 4: R$ ' + FOTO_EXTRA_CHEIA_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada · 5 ou mais: R$ ' + FOTO_EXTRA_PROMO_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada)</div>';
+    const usaTabelaNova = a.data && String(a.data) >= FOTO_EXTRA_NOVA_DESDE;
+    let rotuloFaixas;
+    if (usaTabelaNova) {
+      rotuloFaixas = 'até 4: R$ 14,90 cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
+    } else {
+      const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
+      rotuloFaixas = LOTE_NOMES[idxLote] + ' · até 4: R$ ' + FOTO_EXTRA_CHEIA_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada · 5 ou mais: R$ ' + FOTO_EXTRA_PROMO_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada';
+    }
+    html += '<div class="modal-secao">Fotos extras (' + rotuloFaixas + ')</div>';
     html += '<div class="modal-linha"><span class="rot">Quantidade adquirida</span><span class="val"><input type="number" id="modal-extras-qtd" min="0" step="1" value="' + extras + '" style="width:80px;text-align:right;padding:4px 8px"></span></div>';
     html += linhaModal('Total em fotos extras', '<span id="modal-extras-total">' + formatarReais(extrasTotalValor) + '</span>');
     html += '<button class="btn prim" id="modal-extras-salvar" type="button" style="width:100%;margin-top:10px">Salvar fotos extras</button>';
@@ -1854,7 +1872,7 @@ function abrirModalFinanceiro(a) {
     const recalcularResta = () => {
       const q = Math.max(0, parseInt(input.value, 10) || 0);
       const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
-      const tot = valorFotosExtras(q, a.lote);
+      const tot = valorFotosExtras(q, a.lote, a.data);
       const totImpressas = valorFotosImpressas(qi);
       $('modal-extras-total').textContent = formatarReais(tot);
       $('modal-impressas-total').textContent = formatarReais(totImpressas);
