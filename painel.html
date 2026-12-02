@@ -643,8 +643,15 @@ const FOTO_EXTRA_NOVA_FAIXAS = [
   { ate: 9, valor: 12.90 },
   { ate: Infinity, valor: 9.90 },
 ];
-function valorFotosExtras(q, lote, data) {
+// exceções pontuais de preço da foto extra, combinadas à mão com clientes específicos (por id do agendamento)
+const FOTO_EXTRA_PRECO_EXCECAO = {
+  'a3f5b203': 9.90, // Jaqueline Camargo — combinado R$ 9,90 cada
+};
+function valorFotosExtras(q, lote, data, id) {
   q = Math.max(0, q || 0);
+  if (id && FOTO_EXTRA_PRECO_EXCECAO.hasOwnProperty(id)) {
+    return q * FOTO_EXTRA_PRECO_EXCECAO[id];
+  }
   if (data && String(data) >= FOTO_EXTRA_NOVA_DESDE) {
     const faixa = FOTO_EXTRA_NOVA_FAIXAS.find(function (f) { return q <= f.ate; });
     return q * faixa.valor;
@@ -652,7 +659,7 @@ function valorFotosExtras(q, lote, data) {
   const i = Math.min(Math.max(lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
   return q * (q <= 4 ? FOTO_EXTRA_CHEIA_LOTE[i] : FOTO_EXTRA_PROMO_LOTE[i]);
 }
-function extrasValorDe(a) { return valorFotosExtras(a.fotos_extras || 0, a.lote, a.data); }
+function extrasValorDe(a) { return valorFotosExtras(a.fotos_extras || 0, a.lote, a.data, a.id); }
 /* fotos impressas extras: preço fixo, não varia por lote */
 const PRECO_FOTO_IMPRESSA = 5;
 function valorFotosImpressas(q) { return Math.max(0, q || 0) * PRECO_FOTO_IMPRESSA; }
@@ -1175,6 +1182,12 @@ function linhaExtrato(it) {
   const nome = document.createElement('div'); nome.className = 'nome';
   nome.textContent = it.cliente ? (it.cliente + ' — ' + it.descricao) : it.descricao;
   const meta = document.createElement('div'); meta.className = 'meta';
+  const agRef = it.agendamento_id ? dados.find((a) => String(a.id) === String(it.agendamento_id)) : null;
+  if (agRef && agRef.whatsapp) {
+    const tagWhats = document.createElement('span'); tagWhats.className = 'tag';
+    tagWhats.textContent = agRef.whatsapp;
+    meta.appendChild(tagWhats);
+  }
   const tagValor = document.createElement('span'); tagValor.className = 'tag ' + (it.tipo === 'saida' ? 'canc' : 'ok');
   tagValor.textContent = formatarReais(it.valor);
   meta.appendChild(tagValor);
@@ -1845,7 +1858,9 @@ function abrirModalFinanceiro(a) {
     html += '<button class="btn ' + (a.saldo_pago ? 'ghost' : 'prim') + '" id="modal-saldo-botao" type="button" style="width:100%;margin-top:4px">' + (a.saldo_pago ? 'Desfazer pago pacote' : 'Marcar pago pacote') + '</button>';
     const usaTabelaNova = a.data && String(a.data) >= FOTO_EXTRA_NOVA_DESDE;
     let rotuloFaixas;
-    if (usaTabelaNova) {
+    if (a.id && FOTO_EXTRA_PRECO_EXCECAO.hasOwnProperty(a.id)) {
+      rotuloFaixas = 'combinado · R$ ' + FOTO_EXTRA_PRECO_EXCECAO[a.id].toFixed(2).replace('.', ',') + ' cada';
+    } else if (usaTabelaNova) {
       rotuloFaixas = 'até 4: R$ 14,90 cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
     } else {
       const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
@@ -1879,7 +1894,7 @@ function abrirModalFinanceiro(a) {
     const recalcularResta = () => {
       const q = Math.max(0, parseInt(input.value, 10) || 0);
       const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
-      const tot = valorFotosExtras(q, a.lote, a.data);
+      const tot = valorFotosExtras(q, a.lote, a.data, a.id);
       const totImpressas = valorFotosImpressas(qi);
       $('modal-extras-total').textContent = formatarReais(tot);
       $('modal-impressas-total').textContent = formatarReais(totImpressas);
