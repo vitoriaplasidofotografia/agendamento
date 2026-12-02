@@ -852,15 +852,17 @@ function desenhar() {
   const extrasAReceber = ativos.reduce((s, a) => s + (a.extras_pago ? 0 : extrasValorDe(a)), 0);
   const impressasRecebido = ativos.reduce((s, a) => s + (a.fotos_impressas_pago ? impressasValorDe(a) : 0), 0);
   const impressasAReceber = ativos.reduce((s, a) => s + (a.fotos_impressas_pago ? 0 : impressasValorDe(a)), 0);
-  const pago = sinalConfirmado + restantePago;
+  const pago = sinalConfirmado + restantePago + extrasRecebido + impressasRecebido;
   const saldo = restanteAReceber + extrasAReceber + impressasAReceber;
   $('fin-pago').textContent = formatarReais(pago);
   $('fin-pendente').textContent = formatarReais(pendente);
   $('fin-saldo').textContent = formatarReais(saldo);
-  $('fin-fatura').textContent = formatarReais(pago + saldo);
+  // faturamento: só conta o pacote de quem já confirmou o sinal (mesmo critério da aba Meta); extras/impressas entram mesmo com sinal pendente
+  const fatura = ativos.filter((a) => a.status === STATUS_OK).reduce((s, a) => s + lerReais(a.valor_txt), 0) + extrasRecebido + extrasAReceber + impressasRecebido + impressasAReceber;
+  $('fin-fatura').textContent = formatarReais(fatura);
   const totalNegociandoFin = negociacoes.filter((n) => n.status === 'negociando').reduce((s, n) => s + (n.valor || 0), 0);
   $('fin-negociacao-total').textContent = formatarReais(totalNegociandoFin);
-  $('fin-fatura-com-negociacao').textContent = formatarReais(pago + saldo + totalNegociandoFin);
+  $('fin-fatura-com-negociacao').textContent = formatarReais(fatura + totalNegociandoFin);
   $('fin-extras-recebido').textContent = formatarReais(extrasRecebido);
   $('fin-extras-receber').textContent = formatarReais(extrasAReceber);
   $('fin-extras-fatura').textContent = formatarReais(extrasRecebido + extrasAReceber);
@@ -873,7 +875,7 @@ function desenhar() {
   $('fin-custo').textContent = formatarReais(custo);
   $('fin-custo-anuncios').textContent = formatarReais(investimentoAnuncios);
   $('fin-custo-total').textContent = formatarReais(custoTotal);
-  const faturamento = pago + saldo;
+  const faturamento = fatura;
   const lucro = faturamento - custoTotal;
   $('fin-lucro').textContent = formatarReais(lucro);
   const margem = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
@@ -2152,7 +2154,9 @@ async function carregarCapacidade() {
 
 function desenharMeta() {
   const ativos = dados.filter((a) => a.status !== STATUS_CANC);
-  const faturamentoAtual = ativos.reduce((s, a) => s + (lerReais(a.valor_txt) + extrasValorDe(a) + impressasValorDe(a)), 0);
+  // mesmo critério do Financeiro: só conta o pacote de quem já confirmou o sinal (extras/impressas entram a receber mesmo com sinal pendente)
+  const confirmados = ativos.filter((a) => a.status === STATUS_OK);
+  const faturamentoAtual = confirmados.reduce((s, a) => s + lerReais(a.valor_txt), 0) + ativos.reduce((s, a) => s + extrasValorDe(a) + impressasValorDe(a), 0);
   const ticketMedio = ativos.length ? ativos.reduce((s, a) => s + lerReais(a.valor_txt), 0) / ativos.length : 0;
 
   $('meta-horarios').textContent = capacidadeLivre === null ? '…' : capacidadeLivre;
