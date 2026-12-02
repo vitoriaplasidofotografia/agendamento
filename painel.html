@@ -1775,7 +1775,8 @@ function linhaFinanceira(a) {
   const hora = document.createElement('div'); hora.className = 'hora'; hora.textContent = a.inicio;
 
   const info = document.createElement('div');
-  const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = a.nome;
+  const nome = document.createElement('div'); nome.className = 'nome';
+  nome.textContent = a.nome + (a.whatsapp ? ' · ' + a.whatsapp : '');
   const linha1 = document.createElement('div'); linha1.className = 'meta';
   linha1.textContent = 'Pacote ' + a.pacote + ' · valor ' + a.valor_txt + ' · sinal ' + a.sinal_txt;
   const linha2 = document.createElement('div'); linha2.className = 'meta';
