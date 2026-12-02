@@ -857,8 +857,8 @@ function desenhar() {
   $('fin-pago').textContent = formatarReais(pago);
   $('fin-pendente').textContent = formatarReais(pendente);
   $('fin-saldo').textContent = formatarReais(saldo);
-  // faturamento: só conta o pacote de quem já confirmou o sinal (mesmo critério da aba Meta); extras/impressas entram mesmo com sinal pendente
-  const fatura = ativos.filter((a) => a.status === STATUS_OK).reduce((s, a) => s + lerReais(a.valor_txt), 0) + extrasRecebido + extrasAReceber + impressasRecebido + impressasAReceber;
+  // faturamento: conta o valor cheio de todos os agendamentos ativos, inclusive aguardando sinal (mesmo critério da aba Meta)
+  const fatura = ativos.reduce((s, a) => s + lerReais(a.valor_txt), 0) + extrasRecebido + extrasAReceber + impressasRecebido + impressasAReceber;
   $('fin-fatura').textContent = formatarReais(fatura);
   const totalNegociandoFin = negociacoes.filter((n) => n.status === 'negociando').reduce((s, n) => s + (n.valor || 0), 0);
   $('fin-negociacao-total').textContent = formatarReais(totalNegociandoFin);
@@ -2154,9 +2154,7 @@ async function carregarCapacidade() {
 
 function desenharMeta() {
   const ativos = dados.filter((a) => a.status !== STATUS_CANC);
-  // mesmo critério do Financeiro: só conta o pacote de quem já confirmou o sinal (extras/impressas entram a receber mesmo com sinal pendente)
-  const confirmados = ativos.filter((a) => a.status === STATUS_OK);
-  const faturamentoAtual = confirmados.reduce((s, a) => s + lerReais(a.valor_txt), 0) + ativos.reduce((s, a) => s + extrasValorDe(a) + impressasValorDe(a), 0);
+  const faturamentoAtual = ativos.reduce((s, a) => s + (lerReais(a.valor_txt) + extrasValorDe(a) + impressasValorDe(a)), 0);
   const ticketMedio = ativos.length ? ativos.reduce((s, a) => s + lerReais(a.valor_txt), 0) / ativos.length : 0;
 
   $('meta-horarios').textContent = capacidadeLivre === null ? '…' : capacidadeLivre;
