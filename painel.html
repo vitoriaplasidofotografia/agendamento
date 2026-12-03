@@ -681,19 +681,20 @@ function dataLimite(dataIso, dias) {
 const NOVO_HORAS = 24;
 /* etapas do processo de seleção, edição e entrega — mesma ordem do checklist e da coluna "etapa" da planilha */
 const ETAPAS = [
-  'Realização da sessão',
-  'Transferência e organização dos arquivos',
-  'Organização no Lightroom',
-  'Pré-seleção das fotografias',
-  'Preparação das fotografias para a cliente',
-  'Organização na Alboom',
-  'Envio para a cliente escolher',
-  'Edição final',
-  'Entrega',
-  'Fotos impressas + Cobrança final',
-  'Imprimir fotos + Entrega física',
-  'Entrega dos arquivos digitais',
-  'Entrega dos arquivos físicos',
+  'Agendado',
+  'Sessão Realizada',
+  'Transferido para o PC',
+  'Transferido para o Lightroom',
+  'Selecionando as fotos',
+  'Enviado para o Alboom',
+  'Cliente Escolhendo as fotos',
+  'Para Editar',
+  'Enviado para o Google Fotos',
+  'Enviado para o Cliente as digitais - Finalizado',
+  'Organizando as Impressões',
+  'Buscar fotos Físicas',
+  'Fotos Físicas Prontas para Retirar',
+  'Fotos Físicas Enviadas - Finalizado',
 ];
 /* checklist completo de cada etapa (do PDF "Processo de seleção, edição e entrega"), pra mostrar no hover da coluna */
 const ETAPA_CHECKLIST = [
@@ -703,6 +704,7 @@ const ETAPA_CHECKLIST = [
     ['Receber cliente.', '—'],
     ['Realizar a sessão.', '—'],
   ],
+  [],
   [
     ['Retirar o cartão SD da câmera.', 'Vitória'],
     ['Copiar todas as fotografias RAW para o computador.', 'Bryan'],
