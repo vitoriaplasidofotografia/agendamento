@@ -1426,6 +1426,11 @@ function linhaModal(rot, val) {
 
 function abrirModal(a, etapa) {
   const numero = a.whatsapp.replace(/\D/g, '');
+  const extras = a.fotos_extras || 0;
+  const extrasTotalValor = extrasValorDe(a);
+  const impressas = a.fotos_impressas || 0;
+  const impressasTotalValor = impressasValorDe(a);
+  const restaBase = lerReais(a.valor_txt) - lerReais(a.sinal_txt);
   let html = '<button class="modal-fechar" id="modal-fechar" type="button">&times;</button>';
   html += '<h2>' + a.nome + '</h2>';
   html += '<div class="modal-secao">Sessão</div>';
@@ -1483,11 +1488,42 @@ function abrirModal(a, etapa) {
   html += '<button type="button" class="cancelar" id="modal-sinal-cancelar">Cancelar</button>';
   html += '</div>';
   html += '<p id="modal-sinal-msg" style="font-size:12px;color:var(--danger);margin:-6px 0 8px;text-align:right"></p>';
+  html += '<div class="modal-linha"><span class="rot">Forma de pagamento</span><span class="val">';
+  html += '<select id="modal-forma-pagamento" style="padding:4px 8px">';
+  ['', 'Dinheiro', 'Cartão', 'Pix'].forEach((f) => {
+    html += '<option value="' + f + '"' + (a.forma_pagamento === f ? ' selected' : '') + '>' + (f || 'Não definida') + '</option>';
+  });
+  html += '</select></span></div>';
   if (a.status !== STATUS_CANC) {
-    html += linhaModal('Restante (70%)', formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt)) + ' · ' + (a.saldo_pago ? 'pago' : 'pendente'));
-    html += linhaModal('Fotos extras', (a.fotos_extras || 0) + ' · ' + formatarReais(extrasValorDe(a)));
-    html += linhaModal('Fotos impressas extras', (a.fotos_impressas || 0) + ' · ' + formatarReais(impressasValorDe(a)));
-    html += linhaModal('Resta receber', formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt) + extrasValorDe(a) + impressasValorDe(a)));
+    html += linhaModal('Restante (70%)', formatarReais(restaBase) + ' · ' + (a.saldo_pago ? 'pago' : 'pendente'));
+    html += '<button class="btn ' + (a.saldo_pago ? 'ghost' : 'prim') + '" id="modal-saldo-botao" type="button" style="width:100%;margin-top:4px">' + (a.saldo_pago ? 'Desfazer pago pacote' : 'Marcar pago pacote') + '</button>';
+    const usaTabelaNova = a.data && String(a.data) >= FOTO_EXTRA_NOVA_DESDE;
+    let rotuloFaixas;
+    if (a.id && FOTO_EXTRA_PRECO_EXCECAO.hasOwnProperty(a.id)) {
+      rotuloFaixas = 'combinado · R$ ' + FOTO_EXTRA_PRECO_EXCECAO[a.id].toFixed(2).replace('.', ',') + ' cada';
+    } else if (usaTabelaNova) {
+      rotuloFaixas = 'até 4: R$ 14,90 cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
+    } else {
+      const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
+      rotuloFaixas = LOTE_NOMES[idxLote] + ' · até 4: R$ ' + FOTO_EXTRA_CHEIA_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada · 5 ou mais: R$ ' + FOTO_EXTRA_PROMO_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada';
+    }
+    html += '<div class="modal-secao">Fotos extras (' + rotuloFaixas + ')</div>';
+    html += '<div class="modal-linha"><span class="rot">Quantidade adquirida</span><span class="val"><input type="number" id="modal-extras-qtd" min="0" step="1" value="' + extras + '" style="width:80px;text-align:right;padding:4px 8px"></span></div>';
+    html += linhaModal('Total em fotos extras', '<span id="modal-extras-total">' + formatarReais(extrasTotalValor) + '</span>');
+    html += '<button class="btn prim" id="modal-extras-salvar" type="button" style="width:100%;margin-top:10px">Salvar fotos extras</button>';
+    if (extras > 0) {
+      html += linhaModal('Adicionais', a.extras_pago ? 'pago' : 'pendente');
+      html += '<button class="btn ' + (a.extras_pago ? 'ghost' : 'prim') + '" id="modal-extras-pago-botao" type="button" style="width:100%;margin-top:4px">' + (a.extras_pago ? 'Desfazer pago adicionais' : 'Marcar pago adicionais') + '</button>';
+    }
+    html += '<div class="modal-secao">Fotos impressas extras (R$ ' + PRECO_FOTO_IMPRESSA.toFixed(2).replace('.', ',') + ' cada)</div>';
+    html += '<div class="modal-linha"><span class="rot">Quantidade adquirida</span><span class="val"><input type="number" id="modal-impressas-qtd" min="0" step="1" value="' + impressas + '" style="width:80px;text-align:right;padding:4px 8px"></span></div>';
+    html += linhaModal('Total em fotos impressas', '<span id="modal-impressas-total">' + formatarReais(impressasTotalValor) + '</span>');
+    html += '<button class="btn prim" id="modal-impressas-salvar" type="button" style="width:100%;margin-top:10px">Salvar fotos impressas</button>';
+    if (impressas > 0) {
+      html += linhaModal('Impressas', a.fotos_impressas_pago ? 'pago' : 'pendente');
+      html += '<button class="btn ' + (a.fotos_impressas_pago ? 'ghost' : 'prim') + '" id="modal-impressas-pago-botao" type="button" style="width:100%;margin-top:4px">' + (a.fotos_impressas_pago ? 'Desfazer pago impressas' : 'Marcar pago impressas') + '</button>';
+    }
+    html += linhaModal('Resta receber', '<span id="modal-extras-resta">' + formatarReais((a.saldo_pago ? 0 : restaBase) + (a.extras_pago ? 0 : extrasTotalValor) + (a.fotos_impressas_pago ? 0 : impressasTotalValor)) + '</span>');
     html += linhaModal('Custo estimado', formatarReais(custoDe(a)));
   }
   if (a.status !== STATUS_CANC) {
@@ -1668,6 +1704,35 @@ function abrirModal(a, etapa) {
       }
     });
   }
+  $('modal-forma-pagamento').addEventListener('change', (e) => mudarFormaPagamento(a, e.target.value, e.target));
+  if (a.status !== STATUS_CANC) {
+    const inputExtras = $('modal-extras-qtd');
+    const inputImpressas = $('modal-impressas-qtd');
+    const recalcularResta = () => {
+      const q = Math.max(0, parseInt(inputExtras.value, 10) || 0);
+      const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
+      const tot = valorFotosExtras(q, a.lote, a.data, a.id);
+      const totImpressas = valorFotosImpressas(qi);
+      $('modal-extras-total').textContent = formatarReais(tot);
+      $('modal-impressas-total').textContent = formatarReais(totImpressas);
+      $('modal-extras-resta').textContent = formatarReais((a.saldo_pago ? 0 : restaBase) + (a.extras_pago ? 0 : tot) + (a.fotos_impressas_pago ? 0 : totImpressas));
+    };
+    inputExtras.addEventListener('input', recalcularResta);
+    inputImpressas.addEventListener('input', recalcularResta);
+    $('modal-extras-salvar').addEventListener('click', () => {
+      const q = Math.max(0, parseInt(inputExtras.value, 10) || 0);
+      salvarExtras(a, q);
+    });
+    $('modal-impressas-salvar').addEventListener('click', () => {
+      const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
+      salvarFotosImpressas(a, qi);
+    });
+    $('modal-saldo-botao').addEventListener('click', (e) => { mudarSaldo(a, !a.saldo_pago, e.target); });
+    const botaoExtrasPago = $('modal-extras-pago-botao');
+    if (botaoExtrasPago) botaoExtrasPago.addEventListener('click', (e) => { mudarExtrasPago(a, !a.extras_pago, e.target); });
+    const botaoImpressasPago = $('modal-impressas-pago-botao');
+    if (botaoImpressasPago) botaoImpressasPago.addEventListener('click', (e) => { mudarFotosImpressasPago(a, !a.fotos_impressas_pago, e.target); });
+  }
   if (a.status !== STATUS_CANC) prepararReagendar(a);
 }
 
@@ -1780,12 +1845,54 @@ function linha(a) {
   if (concluido) { const c = document.createElement('span'); c.className = 'tag concluido-tag'; c.textContent = 'concluído'; meta.appendChild(c); }
   else if (passada) { const p = document.createElement('span'); p.className = 'tag passada-tag'; p.textContent = 'sessão realizada'; meta.appendChild(p); }
   info.appendChild(nome); info.appendChild(pacote); info.appendChild(meta);
+  if (a.status !== STATUS_CANC) {
+    const meta2 = document.createElement('div'); meta2.className = 'meta sensivel';
+    const tagSaldo = document.createElement('span');
+    tagSaldo.className = 'tag ' + (a.saldo_pago ? 'ok' : 'aguard');
+    tagSaldo.textContent = a.saldo_pago ? '70% pago' : '70% pendente';
+    meta2.appendChild(tagSaldo);
+    if (a.fotos_extras > 0) {
+      const tagExtras = document.createElement('span'); tagExtras.className = 'tag ' + (a.extras_pago ? 'ok' : 'extras');
+      tagExtras.textContent = a.fotos_extras + ' foto(s) extra · ' + formatarReais(extrasValorDe(a)) + (a.extras_pago ? ' · pago' : ' · pendente');
+      meta2.appendChild(tagExtras);
+    }
+    if (a.fotos_impressas > 0) {
+      const tagImpressas = document.createElement('span'); tagImpressas.className = 'tag ' + (a.fotos_impressas_pago ? 'ok' : 'extras');
+      tagImpressas.textContent = a.fotos_impressas + ' foto(s) impressa(s) extra · ' + formatarReais(impressasValorDe(a)) + (a.fotos_impressas_pago ? ' · pago' : ' · pendente');
+      meta2.appendChild(tagImpressas);
+    }
+    const resta = document.createElement('span'); resta.className = 'tag resta';
+    resta.textContent = 'resta ' + formatarReais((a.saldo_pago ? 0 : (lerReais(a.valor_txt) - lerReais(a.sinal_txt))) + (a.extras_pago ? 0 : extrasValorDe(a)) + (a.fotos_impressas_pago ? 0 : impressasValorDe(a)));
+    meta2.appendChild(resta);
+    const tagForma = document.createElement('span'); tagForma.className = 'tag' + (a.forma_pagamento ? ' ok' : ' aguard');
+    tagForma.textContent = a.forma_pagamento ? a.forma_pagamento : 'forma de pagamento não definida';
+    meta2.appendChild(tagForma);
+    info.appendChild(meta2);
+  }
 
   const acoes = document.createElement('div'); acoes.className = 'acoes';
   if (a.status !== STATUS_OK && a.status !== STATUS_CANC) {
     const ok = document.createElement('button'); ok.className = 'btn prim'; ok.type = 'button'; ok.textContent = 'Sinal recebido';
     ok.addEventListener('click', (e) => { e.stopPropagation(); mudar(a, STATUS_OK, ok); });
     acoes.appendChild(ok);
+  }
+  if (a.status !== STATUS_CANC) {
+    const s = document.createElement('button'); s.className = a.saldo_pago ? 'btn ghost' : 'btn prim'; s.type = 'button';
+    s.textContent = a.saldo_pago ? 'Desfazer pago restante' : 'Marcar pago restante';
+    s.addEventListener('click', (e) => { e.stopPropagation(); mudarSaldo(a, !a.saldo_pago, s); });
+    acoes.appendChild(s);
+    if (a.fotos_extras > 0) {
+      const x = document.createElement('button'); x.className = a.extras_pago ? 'btn ghost' : 'btn prim'; x.type = 'button';
+      x.textContent = a.extras_pago ? 'Desfazer pago adicionais' : 'Marcar pago adicionais';
+      x.addEventListener('click', (e) => { e.stopPropagation(); mudarExtrasPago(a, !a.extras_pago, x); });
+      acoes.appendChild(x);
+    }
+    if (a.fotos_impressas > 0) {
+      const y = document.createElement('button'); y.className = a.fotos_impressas_pago ? 'btn ghost' : 'btn prim'; y.type = 'button';
+      y.textContent = a.fotos_impressas_pago ? 'Desfazer pago impressas' : 'Marcar pago impressas';
+      y.addEventListener('click', (e) => { e.stopPropagation(); mudarFotosImpressasPago(a, !a.fotos_impressas_pago, y); });
+      acoes.appendChild(y);
+    }
   }
   if (a.status !== STATUS_CANC) {
     const c = document.createElement('button'); c.className = 'btn perigo'; c.type = 'button'; c.textContent = 'Cancelar';
@@ -1800,8 +1907,6 @@ function linha(a) {
 function linhaFinanceira(a) {
   const el = document.createElement('div');
   el.className = 'item';
-  el.style.cursor = 'pointer';
-  el.addEventListener('click', () => abrirModalFinanceiro(a));
 
   const hora = document.createElement('div'); hora.className = 'hora'; hora.textContent = a.inicio;
 
@@ -1842,112 +1947,8 @@ function linhaFinanceira(a) {
   }
   info.appendChild(nome); info.appendChild(linha1); info.appendChild(linha2);
 
-  const acoes = document.createElement('div'); acoes.className = 'acoes';
-  if (a.status !== STATUS_CANC) {
-    const s = document.createElement('button'); s.className = a.saldo_pago ? 'btn ghost' : 'btn prim'; s.type = 'button';
-    s.textContent = a.saldo_pago ? 'Desfazer pago pacote' : 'Marcar pago pacote';
-    s.addEventListener('click', (e) => { e.stopPropagation(); mudarSaldo(a, !a.saldo_pago, s); });
-    acoes.appendChild(s);
-    if (a.fotos_extras > 0) {
-      const x = document.createElement('button'); x.className = a.extras_pago ? 'btn ghost' : 'btn prim'; x.type = 'button';
-      x.textContent = a.extras_pago ? 'Desfazer pago adicionais' : 'Marcar pago adicionais';
-      x.addEventListener('click', (e) => { e.stopPropagation(); mudarExtrasPago(a, !a.extras_pago, x); });
-      acoes.appendChild(x);
-    }
-    if (a.fotos_impressas > 0) {
-      const y = document.createElement('button'); y.className = a.fotos_impressas_pago ? 'btn ghost' : 'btn prim'; y.type = 'button';
-      y.textContent = a.fotos_impressas_pago ? 'Desfazer pago impressas' : 'Marcar pago impressas';
-      y.addEventListener('click', (e) => { e.stopPropagation(); mudarFotosImpressasPago(a, !a.fotos_impressas_pago, y); });
-      acoes.appendChild(y);
-    }
-  }
-
-  el.appendChild(hora); el.appendChild(info); el.appendChild(acoes);
+  el.appendChild(hora); el.appendChild(info);
   return el;
-}
-
-function abrirModalFinanceiro(a) {
-  const extras = a.fotos_extras || 0;
-  const extrasTotalValor = extrasValorDe(a);
-  const impressas = a.fotos_impressas || 0;
-  const impressasTotalValor = impressasValorDe(a);
-  const restaBase = lerReais(a.valor_txt) - lerReais(a.sinal_txt);
-  let html = '<button class="modal-fechar" id="modal-fechar" type="button">&times;</button>';
-  html += '<h2>' + a.nome + '</h2>';
-  html += '<div class="modal-secao">Pacote</div>';
-  html += linhaModal('Pacote', a.pacote);
-  html += linhaModal('Lote da reserva', LOTE_NOMES[Math.min(Math.max(a.lote || 0, 0), LOTE_NOMES.length - 1)]);
-  html += linhaModal('Valor total', a.valor_txt);
-  html += linhaModal('Sinal (30%)', a.sinal_txt + ' · ' + (a.status === STATUS_OK ? 'pago' : a.status === STATUS_CANC ? 'cancelado' : 'pendente'));
-  html += '<div class="modal-linha"><span class="rot">Forma de pagamento</span><span class="val">';
-  html += '<select id="modal-forma-pagamento" style="padding:4px 8px">';
-  ['', 'Dinheiro', 'Cartão', 'Pix'].forEach((f) => {
-    html += '<option value="' + f + '"' + (a.forma_pagamento === f ? ' selected' : '') + '>' + (f || 'Não definida') + '</option>';
-  });
-  html += '</select></span></div>';
-  if (a.status !== STATUS_CANC) {
-    html += linhaModal('Restante (70%)', formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt)) + ' · ' + (a.saldo_pago ? 'pago' : 'pendente'));
-    html += '<button class="btn ' + (a.saldo_pago ? 'ghost' : 'prim') + '" id="modal-saldo-botao" type="button" style="width:100%;margin-top:4px">' + (a.saldo_pago ? 'Desfazer pago pacote' : 'Marcar pago pacote') + '</button>';
-    const usaTabelaNova = a.data && String(a.data) >= FOTO_EXTRA_NOVA_DESDE;
-    let rotuloFaixas;
-    if (a.id && FOTO_EXTRA_PRECO_EXCECAO.hasOwnProperty(a.id)) {
-      rotuloFaixas = 'combinado · R$ ' + FOTO_EXTRA_PRECO_EXCECAO[a.id].toFixed(2).replace('.', ',') + ' cada';
-    } else if (usaTabelaNova) {
-      rotuloFaixas = 'até 4: R$ 14,90 cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
-    } else {
-      const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
-      rotuloFaixas = LOTE_NOMES[idxLote] + ' · até 4: R$ ' + FOTO_EXTRA_CHEIA_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada · 5 ou mais: R$ ' + FOTO_EXTRA_PROMO_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada';
-    }
-    html += '<div class="modal-secao">Fotos extras (' + rotuloFaixas + ')</div>';
-    html += '<div class="modal-linha"><span class="rot">Quantidade adquirida</span><span class="val"><input type="number" id="modal-extras-qtd" min="0" step="1" value="' + extras + '" style="width:80px;text-align:right;padding:4px 8px"></span></div>';
-    html += linhaModal('Total em fotos extras', '<span id="modal-extras-total">' + formatarReais(extrasTotalValor) + '</span>');
-    html += '<button class="btn prim" id="modal-extras-salvar" type="button" style="width:100%;margin-top:10px">Salvar fotos extras</button>';
-    if (extras > 0) {
-      html += linhaModal('Adicionais', a.extras_pago ? 'pago' : 'pendente');
-      html += '<button class="btn ' + (a.extras_pago ? 'ghost' : 'prim') + '" id="modal-extras-pago-botao" type="button" style="width:100%;margin-top:4px">' + (a.extras_pago ? 'Desfazer pago adicionais' : 'Marcar pago adicionais') + '</button>';
-    }
-    html += '<div class="modal-secao">Fotos impressas extras (R$ ' + PRECO_FOTO_IMPRESSA.toFixed(2).replace('.', ',') + ' cada)</div>';
-    html += '<div class="modal-linha"><span class="rot">Quantidade adquirida</span><span class="val"><input type="number" id="modal-impressas-qtd" min="0" step="1" value="' + impressas + '" style="width:80px;text-align:right;padding:4px 8px"></span></div>';
-    html += linhaModal('Total em fotos impressas', '<span id="modal-impressas-total">' + formatarReais(impressasTotalValor) + '</span>');
-    html += '<button class="btn prim" id="modal-impressas-salvar" type="button" style="width:100%;margin-top:10px">Salvar fotos impressas</button>';
-    if (impressas > 0) {
-      html += linhaModal('Impressas', a.fotos_impressas_pago ? 'pago' : 'pendente');
-      html += '<button class="btn ' + (a.fotos_impressas_pago ? 'ghost' : 'prim') + '" id="modal-impressas-pago-botao" type="button" style="width:100%;margin-top:4px">' + (a.fotos_impressas_pago ? 'Desfazer pago impressas' : 'Marcar pago impressas') + '</button>';
-    }
-    html += linhaModal('Resta receber (pacote + adicionais)', '<span id="modal-extras-resta">' + formatarReais((a.saldo_pago ? 0 : restaBase) + (a.extras_pago ? 0 : extrasTotalValor) + (a.fotos_impressas_pago ? 0 : impressasTotalValor)) + '</span>');
-  }
-  $('modal-caixa').innerHTML = html;
-  $('modal-fundo').hidden = false;
-  $('modal-fechar').addEventListener('click', fecharModal);
-  $('modal-forma-pagamento').addEventListener('change', (e) => mudarFormaPagamento(a, e.target.value, e.target));
-  if (a.status !== STATUS_CANC) {
-    const input = $('modal-extras-qtd');
-    const inputImpressas = $('modal-impressas-qtd');
-    const recalcularResta = () => {
-      const q = Math.max(0, parseInt(input.value, 10) || 0);
-      const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
-      const tot = valorFotosExtras(q, a.lote, a.data, a.id);
-      const totImpressas = valorFotosImpressas(qi);
-      $('modal-extras-total').textContent = formatarReais(tot);
-      $('modal-impressas-total').textContent = formatarReais(totImpressas);
-      $('modal-extras-resta').textContent = formatarReais((a.saldo_pago ? 0 : restaBase) + (a.extras_pago ? 0 : tot) + (a.fotos_impressas_pago ? 0 : totImpressas));
-    };
-    input.addEventListener('input', recalcularResta);
-    inputImpressas.addEventListener('input', recalcularResta);
-    $('modal-extras-salvar').addEventListener('click', () => {
-      const q = Math.max(0, parseInt(input.value, 10) || 0);
-      salvarExtras(a, q);
-    });
-    $('modal-impressas-salvar').addEventListener('click', () => {
-      const qi = Math.max(0, parseInt(inputImpressas.value, 10) || 0);
-      salvarFotosImpressas(a, qi);
-    });
-    $('modal-saldo-botao').addEventListener('click', (e) => { mudarSaldo(a, !a.saldo_pago, e.target); });
-    const botaoExtrasPago = $('modal-extras-pago-botao');
-    if (botaoExtrasPago) botaoExtrasPago.addEventListener('click', (e) => { mudarExtrasPago(a, !a.extras_pago, e.target); });
-    const botaoImpressasPago = $('modal-impressas-pago-botao');
-    if (botaoImpressasPago) botaoImpressasPago.addEventListener('click', (e) => { mudarFotosImpressasPago(a, !a.fotos_impressas_pago, e.target); });
-  }
 }
 
 async function salvarExtras(a, qtd) {
@@ -1984,7 +1985,7 @@ async function mudarFormaPagamento(a, forma, select) {
     if (!r.ok) { $('erro-painel').textContent = r.erro; select.disabled = false; return; }
     a.forma_pagamento = forma;
     select.disabled = false;
-    desenharFinanceiro();
+    carregar();
   } catch (e) {
     $('erro-painel').textContent = 'Não consegui salvar. Tente de novo.';
     select.disabled = false;
