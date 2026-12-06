@@ -262,7 +262,7 @@ a.zap:hover{text-decoration:underline}
   <!-- painel -->
   <section id="tela-painel" hidden>
     <header>
-      <h1>Agendamentos</h1>
+      <h1 id="h1-titulo">Agendamentos</h1>
       <div style="display:flex;align-items:center;gap:12px">
         <button class="olho" id="olho-privacidade" type="button" title="Esconder WhatsApp, e-mail, sinal e origem (pra print)">👁️</button>
         <button class="sair" id="sair" type="button">Sair</button>
@@ -2016,9 +2016,16 @@ async function mudar(a, novo, botao) {
   }
 }
 
+const SOMENTE_KANBAN = new URLSearchParams(location.search).get('kanban') === '1';
+
 function entrarPainel() {
   $('tela-login').hidden = true;
   $('tela-painel').hidden = false;
+  if (SOMENTE_KANBAN) {
+    document.querySelector('.abas').hidden = true;
+    $('h1-titulo').textContent = 'Kanban';
+    trocarAba('kanban');
+  }
   const mv = lerNum(CHAVE_META, 0);
   if (mv) $('meta-valor').value = mv;
   $('meta-preco-extra').value = lerNum(CHAVE_PRECO_EXTRA, PRECO_FOTO_EXTRA);
