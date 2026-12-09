@@ -188,6 +188,7 @@ const escolha = {
   hora: params.get('hora') || '',
   cenario: params.get('cenario') || '',
   pacoteNome: params.get('pacote') || '',
+  lote: params.get('lote') || '',
   pacote: null,
 };
 
@@ -199,7 +200,7 @@ const escolha = {
   try {
     const [r, cfgData] = await Promise.all([
       api({ acao: 'horarios', data: escolha.data }),
-      api({ acao: 'config', data: escolha.data }),
+      api({ acao: 'config', data: escolha.data, lote: escolha.lote }),
     ]);
     if (!r.ok || r.horarios.indexOf(escolha.hora) === -1) {
       mostrarErro('Esse horário não está mais disponível. Fale com a Vitória pra combinar outro.');
@@ -246,6 +247,7 @@ $('form').addEventListener('submit', async (ev) => {
       aceite: $('aceite').checked,
       autoriza_imagem: $('autoriza-imagem').checked,
       pacote: escolha.pacote.nome,
+      lote: escolha.lote,
       cenario: escolha.cenario,
       nome: $('nome').value,
       whatsapp: $('whatsapp').value,

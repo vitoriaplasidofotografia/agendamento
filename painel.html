@@ -2813,6 +2813,7 @@ function abrirModalGerarLink() {
   html += '<label for="gl-data">Data</label><input type="date" id="gl-data">';
   html += '<label for="gl-horario">Horário</label><select id="gl-horario"><option value="">Escolha a data primeiro</option></select>';
   html += '<label for="gl-pacote">Pacote</label><select id="gl-pacote">' + Object.keys(CUSTO_PACOTE).map((p) => '<option value="' + p + '">' + p + '</option>').join('') + '</select>';
+  html += '<label for="gl-lote">Lote</label><select id="gl-lote"><option value="0">1º lote</option><option value="1">2º lote</option><option value="2">3º lote</option></select>';
   html += '<p id="gl-preco" class="atualiza" style="text-align:left;margin:4px 0 0"></p>';
   html += '<label for="gl-cenario">Cenário</label><select id="gl-cenario">' + CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('') + '</select>';
   html += '<button class="btn prim" id="gl-gerar" type="button" style="width:100%;margin-top:14px">Gerar link</button>';
@@ -2828,9 +2829,18 @@ function abrirModalGerarLink() {
 
   let pacotesDoLink = [];
 
-  function atualizarPrecoLink() {
+  async function atualizarPrecoLink() {
+    const data = $('gl-data').value;
+    if (!data) return;
+    const lote = $('gl-lote').value;
+    try {
+      const rc = await fetch(API_URL + '?acao=config&data=' + data + '&lote=' + lote).then((x) => x.json());
+      pacotesDoLink = rc.ok ? rc.pacotes : [];
+    } catch (e) {
+      pacotesDoLink = [];
+    }
     const p = pacotesDoLink.find((x) => x.nome === $('gl-pacote').value);
-    $('gl-preco').textContent = p ? p.lote + ' · Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt : '';
+    $('gl-preco').textContent = p ? 'Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt : '';
   }
 
   $('gl-data').addEventListener('change', async () => {
@@ -2850,7 +2860,7 @@ function abrirModalGerarLink() {
       horarioSel.innerHTML = todos.length
         ? todos.map((h) => '<option value="' + h + '"' + (ocupados.indexOf(h) !== -1 ? ' disabled' : '') + '>' + h + (ocupados.indexOf(h) !== -1 ? ' — já ocupado' : '') + '</option>').join('')
         : '<option value="">Sem horário nesse dia</option>';
-      pacotesDoLink = (rc.ok ? rc.pacotes : []).map((p) => Object.assign({}, p, { lote: rc.lote }));
+      if (rc.ok) $('gl-lote').value = String(rc.lote_index);
       atualizarPrecoLink();
     } catch (e) {
       horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
@@ -2858,17 +2868,19 @@ function abrirModalGerarLink() {
   });
 
   $('gl-pacote').addEventListener('change', atualizarPrecoLink);
+  $('gl-lote').addEventListener('change', atualizarPrecoLink);
 
   $('gl-gerar').addEventListener('click', () => {
     const data = $('gl-data').value;
     const hora = $('gl-horario').value;
     const pacote = $('gl-pacote').value;
+    const lote = $('gl-lote').value;
     const cenario = $('gl-cenario').value;
     const msg = $('gl-msg');
     msg.textContent = '';
     if (!data || !hora) { msg.textContent = 'Escolha a data e o horário.'; return; }
     const link = 'https://vitoriaplasidofotografia.github.io/agendamento/confirmar/?' +
-      new URLSearchParams({ data: data, hora: hora, pacote: pacote, cenario: cenario }).toString();
+      new URLSearchParams({ data: data, hora: hora, pacote: pacote, lote: lote, cenario: cenario }).toString();
     $('gl-link').value = link;
     $('gl-resultado').hidden = false;
   });
