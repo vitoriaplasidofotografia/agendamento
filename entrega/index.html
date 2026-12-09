@@ -108,8 +108,6 @@ input:focus{outline:2px solid var(--gold-soft);outline-offset:1px}
     <h2>Acessar</h2>
     <label for="login-email">E-mail usado no agendamento</label>
     <input type="email" id="login-email" placeholder="seuemail@exemplo.com" autocomplete="email">
-    <label for="login-senha">Senha</label>
-    <input type="password" id="login-senha" placeholder="Senha de acesso" autocomplete="current-password" value="123456">
     <button class="btn" id="btn-entrar">Entrar</button>
     <p class="erro" id="erro-login"></p>
   </section>
@@ -248,16 +246,15 @@ function mostrarEntrega(dados) {
 
 async function entrar() {
   const email = $('login-email').value.trim();
-  const senha = $('login-senha').value;
   const erro = $('erro-login');
   erro.textContent = '';
   if (!email) { erro.textContent = 'Informe o e-mail usado no agendamento.'; return; }
   const botao = $('btn-entrar');
   botao.disabled = true; botao.textContent = 'Entrando…';
   try {
-    const r = await apiPost({ acao: 'cliente_login', email: email, senha: senha });
+    const r = await apiPost({ acao: 'cliente_login', email: email });
     if (!r.ok) { erro.textContent = r.erro; return; }
-    try { localStorage.setItem('vitoria_email', email); localStorage.setItem('vitoria_senha', senha); } catch (e) {}
+    try { localStorage.setItem('vitoria_email', email); } catch (e) {}
     mostrarEntrega(r);
   } catch (e) {
     erro.textContent = 'Não consegui entrar agora. Tente de novo em alguns instantes.';
@@ -267,25 +264,24 @@ async function entrar() {
 }
 
 $('btn-entrar').addEventListener('click', entrar);
-$('login-senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+$('login-email').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
 $('acordeao-insta-btn').addEventListener('click', () => {
   $('acordeao-insta-btn').closest('.acordeao').classList.toggle('on');
 });
 
 $('btn-sair').addEventListener('click', () => {
-  try { localStorage.removeItem('vitoria_email'); localStorage.removeItem('vitoria_senha'); } catch (e) {}
+  try { localStorage.removeItem('vitoria_email'); } catch (e) {}
   $('passo-entrega').hidden = true;
   $('passo-login').hidden = false;
   $('login-email').value = '';
 });
 
 (async function tentarLoginSalvo() {
-  let email, senha;
-  try { email = localStorage.getItem('vitoria_email'); senha = localStorage.getItem('vitoria_senha'); } catch (e) {}
-  if (!email || !senha) return;
+  let email;
+  try { email = localStorage.getItem('vitoria_email'); } catch (e) {}
+  if (!email) return;
   $('login-email').value = email;
-  $('login-senha').value = senha;
-  const r = await apiPost({ acao: 'cliente_login', email: email, senha: senha }).catch(() => null);
+  const r = await apiPost({ acao: 'cliente_login', email: email }).catch(() => null);
   if (r && r.ok) mostrarEntrega(r);
 })();
 </script>
