@@ -168,6 +168,7 @@ a.zap:hover{text-decoration:underline}
 .soltar-aqui{min-height:6px}
 .kcard .nome{font-size:14px;font-weight:600;color:var(--ink)}
 .kcard .meta{font-size:11px;color:var(--soft);margin-top:4px}
+.kcard .whats{font-size:11px;color:var(--soft);margin-top:2px}
 .kcard .prazo{font-size:11px;margin-top:4px;font-weight:600}
 .kcard.prazo-atencao .prazo{color:var(--warn)}
 .kcard.prazo-vencido .prazo{color:var(--danger)}
@@ -625,6 +626,12 @@ function lerReais(txt) {
 }
 function formatarReais(v) {
   return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function formatarWhatsapp(w) {
+  const n = String(w || '').replace(/\D/g, '').replace(/^55/, '');
+  if (n.length === 11) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 7) + '-' + n.slice(7);
+  if (n.length === 10) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6);
+  return n;
 }
 /* custo estimado de produção de cada pacote (fotos impressas, Polaroid, bolinha de Natal) */
 const CUSTO_PACOTE = { 'Laço': 0, 'Presente': 22.50, 'Bênção': 43.15 };
@@ -1411,6 +1418,9 @@ function kcard(a, etapa) {
   const meta = document.createElement('div'); meta.className = 'meta';
   meta.textContent = new Date(a.data + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' · ' + a.inicio + ' · ' + a.pacote;
   el.appendChild(nome); el.appendChild(meta);
+  const whats = document.createElement('div'); whats.className = 'whats';
+  whats.textContent = formatarWhatsapp(a.whatsapp);
+  el.appendChild(whats);
   const prazo = prazoKanban(a);
   if (prazo) {
     el.classList.add(prazo.classe);
