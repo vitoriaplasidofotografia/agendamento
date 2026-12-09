@@ -2833,9 +2833,10 @@ function abrirModalGerarLink() {
     horarioSel.innerHTML = '<option value="">Buscando horários…</option>';
     try {
       const r = await fetch(API_URL + '?acao=horarios&data=' + data).then((x) => x.json());
-      const todos = Array.from(new Set((r.horarios || []).concat(r.ocupados || []))).sort();
+      const ocupados = r.ocupados || [];
+      const todos = Array.from(new Set((r.horarios || []).concat(ocupados))).sort();
       horarioSel.innerHTML = todos.length
-        ? todos.map((h) => '<option value="' + h + '">' + h + '</option>').join('')
+        ? todos.map((h) => '<option value="' + h + '"' + (ocupados.indexOf(h) !== -1 ? ' disabled' : '') + '>' + h + (ocupados.indexOf(h) !== -1 ? ' — já ocupado' : '') + '</option>').join('')
         : '<option value="">Sem horário nesse dia</option>';
     } catch (e) {
       horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
