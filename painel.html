@@ -2886,7 +2886,7 @@ function abrirModalGerarLink() {
     const link = 'https://vitoriaplasidofotografia.github.io/agendamento/confirmar/?' +
       new URLSearchParams({ data: data, hora: hora, pacote: pacote, lote: lote, cenario: cenario }).toString();
     $('gl-link').value = link;
-    $('gl-mensagem').value = 'Para realizar o seu agendamento, só peço que entre nesse link ' + link + ' e finalize adicionando seus dados certinho e conclua o pagamento do sinal ao final❤️🫶';
+    $('gl-mensagem').value = 'Para realizar o seu agendamento, só peço que entre nesse link e finalize adicionando seus dados certinho e conclua o pagamento do sinal ao final❤️🫶\n\n' + link;
     $('gl-resultado').hidden = false;
   });
 
