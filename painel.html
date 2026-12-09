@@ -703,6 +703,7 @@ const ETAPAS = [
   'Enviado para o Alboom',
   'Cliente Escolhendo as fotos',
   'Para Editar',
+  'Edição Pronta',
   'Enviado para o Google Fotos',
   'Enviado para o Cliente as digitais - Finalizado',
   'Organizando as Impressões',
@@ -713,8 +714,8 @@ const ETAPAS = [
 // prazos do Kanban: enquanto o cliente estiver entre "de" (inclusive) e "ate" (exclusive), conta o tempo desde "campo"
 const PRAZOS_KANBAN = [
   { de: 2, ate: 7, horas: 48, campo: 'marco_sessao_em' },
-  { de: 8, ate: 10, horas: 72, campo: 'marco_editar_em' },
-  { de: 10, ate: 13, horas: 120, campo: 'marco_digitais_em' },
+  { de: 8, ate: 11, horas: 72, campo: 'marco_editar_em' },
+  { de: 11, ate: 14, horas: 120, campo: 'marco_digitais_em' },
 ];
 function prazoKanban(a) {
   const etapa = a.etapa || 1;
@@ -783,6 +784,7 @@ const ETAPA_CHECKLIST = [
     ['Enviar essas imagens para o álbum "editar" dentro da pasta do cliente no Lightroom.', 'Vitória'],
     ['Fazer a edição final dos arquivos correspondentes pelo celular.', 'Vitória'],
   ],
+  [],
   [
     ['Criar álbum do cliente dentro do Google Fotos.', 'Vitória'],
     ['Exportar as fotografias finais em alta qualidade para o Google Fotos.', 'Vitória'],
@@ -1429,7 +1431,7 @@ function kcard(a, etapa) {
     const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
     el.appendChild(prazoEl);
   }
-  if ((etapa === 10 && a.pacote === 'Laço') || etapa === 14) el.classList.add('kcard-finalizado');
+  if ((etapa === 11 && a.pacote === 'Laço') || etapa === 15) el.classList.add('kcard-finalizado');
   return el;
 }
 
@@ -1438,7 +1440,7 @@ function linhaModal(rot, val) {
 }
 
 function abrirModal(a, etapa) {
-  if (etapa === 11) return abrirModalCodigosImpressao(a);
+  if (etapa === 12) return abrirModalCodigosImpressao(a);
   const numero = a.whatsapp.replace(/\D/g, '');
   const extras = a.fotos_extras || 0;
   const extrasTotalValor = extrasValorDe(a);
@@ -2820,6 +2822,8 @@ function abrirModalGerarLink() {
   html += '<div id="gl-resultado" hidden style="margin-top:12px">';
   html += '<label for="gl-link">Link pronto</label><input type="text" id="gl-link" readonly style="width:100%;box-sizing:border-box">';
   html += '<button class="btn" id="gl-copiar" type="button" style="width:100%;margin-top:8px">Copiar link</button>';
+  html += '<label for="gl-mensagem" style="margin-top:10px">Mensagem pronta</label><textarea id="gl-mensagem" readonly style="width:100%;min-height:70px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></textarea>';
+  html += '<button class="btn prim" id="gl-copiar-mensagem" type="button" style="width:100%;margin-top:8px">Copiar mensagem</button>';
   html += '</div>';
   html += '<p id="gl-msg" style="font-size:12px;color:var(--danger);margin:8px 0 0"></p>';
 
@@ -2882,20 +2886,24 @@ function abrirModalGerarLink() {
     const link = 'https://vitoriaplasidofotografia.github.io/agendamento/confirmar/?' +
       new URLSearchParams({ data: data, hora: hora, pacote: pacote, lote: lote, cenario: cenario }).toString();
     $('gl-link').value = link;
+    $('gl-mensagem').value = 'Para realizar o seu agendamento, só peço que entre nesse link ' + link + ' e finalize adicionando seus dados certinho e conclua o pagamento do sinal ao final❤️🫶';
     $('gl-resultado').hidden = false;
   });
 
-  $('gl-copiar').addEventListener('click', async () => {
+  async function copiarCampo(idCampo, idBotao) {
     try {
-      await navigator.clipboard.writeText($('gl-link').value);
-      const botao = $('gl-copiar');
+      await navigator.clipboard.writeText($(idCampo).value);
+      const botao = $(idBotao);
       const textoOriginal = botao.textContent;
       botao.textContent = 'Copiado!';
       setTimeout(() => { botao.textContent = textoOriginal; }, 1500);
     } catch (e) {
-      $('gl-link').select();
+      $(idCampo).select();
     }
-  });
+  }
+
+  $('gl-copiar').addEventListener('click', () => copiarCampo('gl-link', 'gl-copiar'));
+  $('gl-copiar-mensagem').addEventListener('click', () => copiarCampo('gl-mensagem', 'gl-copiar-mensagem'));
 }
 $('btn-gerar-link').addEventListener('click', abrirModalGerarLink);
 
