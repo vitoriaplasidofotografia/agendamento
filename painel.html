@@ -2771,6 +2771,7 @@ function abrirModalNovoAgendamento() {
     const corpo = {
       acao: 'reservar',
       senha: senha,
+      admin: true,
       data: $('nag-data').value,
       inicio: $('nag-horario').value,
       nome: $('nag-nome').value.trim(),
