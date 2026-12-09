@@ -2813,6 +2813,7 @@ function abrirModalGerarLink() {
   html += '<label for="gl-data">Data</label><input type="date" id="gl-data">';
   html += '<label for="gl-horario">Horário</label><select id="gl-horario"><option value="">Escolha a data primeiro</option></select>';
   html += '<label for="gl-pacote">Pacote</label><select id="gl-pacote">' + Object.keys(CUSTO_PACOTE).map((p) => '<option value="' + p + '">' + p + '</option>').join('') + '</select>';
+  html += '<p id="gl-preco" class="atualiza" style="text-align:left;margin:4px 0 0"></p>';
   html += '<label for="gl-cenario">Cenário</label><select id="gl-cenario">' + CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('') + '</select>';
   html += '<button class="btn prim" id="gl-gerar" type="button" style="width:100%;margin-top:14px">Gerar link</button>';
   html += '<div id="gl-resultado" hidden style="margin-top:12px">';
@@ -2825,23 +2826,38 @@ function abrirModalGerarLink() {
   $('modal-fundo').hidden = false;
   $('modal-fechar').addEventListener('click', fecharModal);
 
+  let pacotesDoLink = [];
+
+  function atualizarPrecoLink() {
+    const p = pacotesDoLink.find((x) => x.nome === $('gl-pacote').value);
+    $('gl-preco').textContent = p ? p.lote + ' · Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt : '';
+  }
+
   $('gl-data').addEventListener('change', async () => {
     const data = $('gl-data').value;
     const horarioSel = $('gl-horario');
     $('gl-resultado').hidden = true;
     if (!data) return;
     horarioSel.innerHTML = '<option value="">Buscando horários…</option>';
+    $('gl-preco').textContent = '';
     try {
-      const r = await fetch(API_URL + '?acao=horarios&data=' + data).then((x) => x.json());
+      const [r, rc] = await Promise.all([
+        fetch(API_URL + '?acao=horarios&data=' + data).then((x) => x.json()),
+        fetch(API_URL + '?acao=config&data=' + data).then((x) => x.json()),
+      ]);
       const ocupados = r.ocupados || [];
       const todos = Array.from(new Set((r.horarios || []).concat(ocupados))).sort();
       horarioSel.innerHTML = todos.length
         ? todos.map((h) => '<option value="' + h + '"' + (ocupados.indexOf(h) !== -1 ? ' disabled' : '') + '>' + h + (ocupados.indexOf(h) !== -1 ? ' — já ocupado' : '') + '</option>').join('')
         : '<option value="">Sem horário nesse dia</option>';
+      pacotesDoLink = (rc.ok ? rc.pacotes : []).map((p) => Object.assign({}, p, { lote: rc.lote }));
+      atualizarPrecoLink();
     } catch (e) {
       horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
     }
   });
+
+  $('gl-pacote').addEventListener('change', atualizarPrecoLink);
 
   $('gl-gerar').addEventListener('click', () => {
     const data = $('gl-data').value;
