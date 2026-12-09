@@ -1435,6 +1435,7 @@ function linhaModal(rot, val) {
 }
 
 function abrirModal(a, etapa) {
+  if (etapa === 11) return abrirModalCodigosImpressao(a);
   const numero = a.whatsapp.replace(/\D/g, '');
   const extras = a.fotos_extras || 0;
   const extrasTotalValor = extrasValorDe(a);
@@ -1547,15 +1548,6 @@ function abrirModal(a, etapa) {
     html += '<button type="button" class="cancelar" id="modal-album-cancelar">Cancelar</button>';
     html += '</div>';
     html += '<p id="modal-album-msg" style="font-size:12px;color:var(--danger);margin:-6px 0 8px;text-align:right"></p>';
-  }
-  if (etapa === 11) {
-    html += '<div class="modal-secao">Organizando as impressões</div>';
-    html += '<div class="modal-linha"><span class="rot">Fotos pra imprimir</span></div>';
-    html += '<textarea id="modal-codigos-impressao" placeholder="Ex: 12, 34, 56" style="width:100%;min-height:50px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box">' + (a.codigos_impressao || '').replace(/</g, '&lt;') + '</textarea>';
-    html += '<div class="modal-linha" style="margin-top:8px"><span class="rot">Código Polaroid</span><span class="val"><input type="text" id="modal-codigo-polaroid" value="' + (a.codigo_polaroid || '').replace(/"/g, '&quot;') + '" style="width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></span></div>';
-    html += '<div class="modal-linha"><span class="rot">Código bolinha de Natal</span><span class="val"><input type="text" id="modal-codigo-bolinha" value="' + (a.codigo_bolinha || '').replace(/"/g, '&quot;') + '" style="width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></span></div>';
-    html += '<button class="btn prim" id="modal-codigos-salvar" type="button" style="width:100%;margin-top:10px">Salvar códigos</button>';
-    html += '<p id="modal-codigos-msg" style="font-size:12px;color:var(--danger);margin:8px 0 0"></p>';
   }
   if (a.status !== STATUS_CANC) {
     html += '<div class="modal-secao">Reagendar</div>';
@@ -1752,31 +1744,44 @@ function abrirModal(a, etapa) {
     const botaoImpressasPago = $('modal-impressas-pago-botao');
     if (botaoImpressasPago) botaoImpressasPago.addEventListener('click', (e) => { mudarFotosImpressasPago(a, !a.fotos_impressas_pago, e.target); });
   }
-  if (etapa === 11) {
-    $('modal-codigos-salvar').addEventListener('click', async () => {
-      const codigosImpressao = $('modal-codigos-impressao').value.trim();
-      const codigoPolaroid = $('modal-codigo-polaroid').value.trim();
-      const codigoBolinha = $('modal-codigo-bolinha').value.trim();
-      const msgCodigos = $('modal-codigos-msg');
-      const botaoCodigos = $('modal-codigos-salvar');
-      botaoCodigos.disabled = true; botaoCodigos.textContent = 'Salvando…';
-      msgCodigos.textContent = '';
-      try {
-        const r = await chamar({ acao: 'codigos_impressao', senha: senha, id: a.id, codigos_impressao: codigosImpressao, codigo_polaroid: codigoPolaroid, codigo_bolinha: codigoBolinha });
-        if (!r.ok) { msgCodigos.textContent = r.erro; return; }
-        a.codigos_impressao = codigosImpressao;
-        a.codigo_polaroid = codigoPolaroid;
-        a.codigo_bolinha = codigoBolinha;
-        fecharModal();
-        carregar();
-      } catch (err) {
-        msgCodigos.textContent = 'Não consegui salvar. Tente de novo.';
-      } finally {
-        botaoCodigos.disabled = false; botaoCodigos.textContent = 'Salvar códigos';
-      }
-    });
-  }
   if (a.status !== STATUS_CANC) prepararReagendar(a);
+}
+
+function abrirModalCodigosImpressao(a) {
+  let html = '<button class="modal-fechar" id="modal-fechar" type="button">&times;</button>';
+  html += '<h2>' + a.nome + '</h2>';
+  html += '<div class="modal-secao">Organizando as impressões</div>';
+  html += '<div class="modal-linha"><span class="rot">Fotos pra imprimir</span></div>';
+  html += '<textarea id="modal-codigos-impressao" placeholder="Ex: 12, 34, 56" style="width:100%;min-height:50px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box">' + (a.codigos_impressao || '').replace(/</g, '&lt;') + '</textarea>';
+  html += '<div class="modal-linha" style="margin-top:8px"><span class="rot">Código Polaroid</span><span class="val"><input type="text" id="modal-codigo-polaroid" value="' + (a.codigo_polaroid || '').replace(/"/g, '&quot;') + '" style="width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></span></div>';
+  html += '<div class="modal-linha"><span class="rot">Código bolinha de Natal</span><span class="val"><input type="text" id="modal-codigo-bolinha" value="' + (a.codigo_bolinha || '').replace(/"/g, '&quot;') + '" style="width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></span></div>';
+  html += '<button class="btn prim" id="modal-codigos-salvar" type="button" style="width:100%;margin-top:10px">Salvar códigos</button>';
+  html += '<p id="modal-codigos-msg" style="font-size:12px;color:var(--danger);margin:8px 0 0"></p>';
+  $('modal-caixa').innerHTML = html;
+  $('modal-fundo').hidden = false;
+  $('modal-fechar').addEventListener('click', fecharModal);
+  $('modal-codigos-salvar').addEventListener('click', async () => {
+    const codigosImpressao = $('modal-codigos-impressao').value.trim();
+    const codigoPolaroid = $('modal-codigo-polaroid').value.trim();
+    const codigoBolinha = $('modal-codigo-bolinha').value.trim();
+    const msgCodigos = $('modal-codigos-msg');
+    const botaoCodigos = $('modal-codigos-salvar');
+    botaoCodigos.disabled = true; botaoCodigos.textContent = 'Salvando…';
+    msgCodigos.textContent = '';
+    try {
+      const r = await chamar({ acao: 'codigos_impressao', senha: senha, id: a.id, codigos_impressao: codigosImpressao, codigo_polaroid: codigoPolaroid, codigo_bolinha: codigoBolinha });
+      if (!r.ok) { msgCodigos.textContent = r.erro; return; }
+      a.codigos_impressao = codigosImpressao;
+      a.codigo_polaroid = codigoPolaroid;
+      a.codigo_bolinha = codigoBolinha;
+      fecharModal();
+      carregar();
+    } catch (err) {
+      msgCodigos.textContent = 'Não consegui salvar. Tente de novo.';
+    } finally {
+      botaoCodigos.disabled = false; botaoCodigos.textContent = 'Salvar códigos';
+    }
+  });
 }
 
 async function prepararReagendar(a) {
