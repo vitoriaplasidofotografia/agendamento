@@ -2804,8 +2804,9 @@ function abrirModalNovoAgendamento() {
 }
 $('btn-novo-agendamento').addEventListener('click', abrirModalNovoAgendamento);
 
-/* já logada nesta aba? entra direto */
-if (lerSenha()) { senha = lerSenha(); entrarPainel(); }
+/* painel sem senha: entra direto, sem tela de login */
+senha = 'sem-senha';
+entrarPainel();
 </script>
 </body>
 </html>
