@@ -165,6 +165,7 @@ a.zap:hover{text-decoration:underline}
 .kcard.arrastando{opacity:.4}
 .kcard.prazo-atencao{background:#fff8e6;border-color:#e6c250}
 .kcard.prazo-vencido{background:#fdecec;border-color:var(--danger)}
+.kcard.kcard-finalizado{border:2px solid #2fa84f}
 .soltar-aqui{min-height:6px}
 .kcard .nome{font-size:14px;font-weight:600;color:var(--ink)}
 .kcard .meta{font-size:11px;color:var(--soft);margin-top:4px}
@@ -1427,6 +1428,7 @@ function kcard(a, etapa) {
     const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
     el.appendChild(prazoEl);
   }
+  if ((etapa === 10 && a.pacote === 'Laço') || etapa === 14) el.classList.add('kcard-finalizado');
   return el;
 }
 
