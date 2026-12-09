@@ -168,7 +168,7 @@ label.aceite input{margin-top:3px}
     <p class="resumo" id="resumo"></p>
     <div class="politica" id="aviso-entrega" style="border-color:var(--danger)" hidden>
       <b>Atenção aos prazos de dezembro</b>
-      <p style="margin:8px 0 0">Para sessões agendadas entre os dias 10 e 19 de dezembro, não conseguimos nos responsabilizar pela entrega das mídias físicas (fotos impressas, ímã, bolinha de Natal) antes do dia 25 de dezembro, por conta do alto volume dessa época. As mídias digitais serão entregues normalmente, sem atraso.</p>
+      <p style="margin:8px 0 0">Para sessões agendadas entre os dias 10 e 20 de dezembro, não conseguimos nos responsabilizar pela entrega das mídias físicas (fotos impressas, ímã, bolinha de Natal) antes do dia 25 de dezembro, por conta do alto volume dessa época. As mídias digitais serão entregues normalmente, sem atraso.</p>
     </div>
     <form id="form">
       <label for="nome">Nome completo</label>
@@ -206,7 +206,7 @@ label.aceite input{margin-top:3px}
     <p class="resumo" id="resumo-final"></p>
     <div class="politica" id="aviso-entrega-pix" style="border-color:var(--danger)" hidden>
       <b>Atenção aos prazos de dezembro</b>
-      <p style="margin:8px 0 0">Sua sessão caiu entre 10 e 19 de dezembro: não conseguimos nos responsabilizar pela entrega das mídias físicas antes do dia 25 de dezembro, por conta do alto volume dessa época. As mídias digitais serão entregues normalmente, sem atraso.</p>
+      <p style="margin:8px 0 0">Sua sessão caiu entre 10 e 20 de dezembro: não conseguimos nos responsabilizar pela entrega das mídias físicas antes do dia 25 de dezembro, por conta do alto volume dessa época. As mídias digitais serão entregues normalmente, sem atraso.</p>
     </div>
     <div class="totais">
       <span>Pacote <b id="pix-pacote"></b></span>
@@ -293,7 +293,7 @@ async function api(params) {
 
 // sessões agendadas nesse intervalo recebem o aviso de que a mídia física pode não chegar antes do dia 25/12
 const AVISO_ENTREGA_DE = '2026-12-10';
-const AVISO_ENTREGA_ATE = '2026-12-19';
+const AVISO_ENTREGA_ATE = '2026-12-20';
 function precisaAvisoEntrega(s) { return s >= AVISO_ENTREGA_DE && s <= AVISO_ENTREGA_ATE; }
 
 async function apiPost(corpo) {
