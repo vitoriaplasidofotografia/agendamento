@@ -707,6 +707,7 @@ const ETAPAS = [
   'Enviado para o Google Fotos',
   'Enviado para o Cliente as digitais - Finalizado',
   'Organizando as Impressões',
+  'No Photoshop - carrinho',
   'Buscar fotos Físicas',
   'Fotos Físicas Prontas para Retirar',
   'Fotos Físicas Enviadas - Finalizado',
@@ -715,7 +716,7 @@ const ETAPAS = [
 const PRAZOS_KANBAN = [
   { de: 2, ate: 7, horas: 48, campo: 'marco_sessao_em' },
   { de: 8, ate: 11, horas: 72, campo: 'marco_editar_em' },
-  { de: 11, ate: 14, horas: 120, campo: 'marco_digitais_em' },
+  { de: 11, ate: 15, horas: 120, campo: 'marco_digitais_em' },
 ];
 function prazoKanban(a) {
   const etapa = a.etapa || 1;
@@ -799,6 +800,7 @@ const ETAPA_CHECKLIST = [
     ['Explicar o tempo de entrega.', 'Vitória'],
     ['Solicitar o pagamento dos outros 70% do pacote + eventuais fotos extras.', 'Vitória'],
   ],
+  [],
   [
     ['Enviar arquivos selecionados para o Laboratório pelo PC.', 'Bryan'],
     ['Buscar materiais em Novo Hamburgo.', 'Bryan'],
@@ -1431,7 +1433,7 @@ function kcard(a, etapa) {
     const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
     el.appendChild(prazoEl);
   }
-  if ((etapa === 11 && a.pacote === 'Laço') || etapa === 15) el.classList.add('kcard-finalizado');
+  if ((etapa === 11 && a.pacote === 'Laço') || etapa === 16) el.classList.add('kcard-finalizado');
   return el;
 }
 
