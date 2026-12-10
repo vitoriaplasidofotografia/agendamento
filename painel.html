@@ -660,6 +660,8 @@ const FOTO_EXTRA_NOVA_FAIXAS = [
 // exceções pontuais de preço da foto extra, combinadas à mão com clientes específicos (por id do agendamento)
 const FOTO_EXTRA_PRECO_EXCECAO = {
   'a3f5b203': 9.90, // Jaqueline Camargo — combinado R$ 9,90 cada
+  '095b6d01': 14.90, // Débora N. de Quadros — combinado R$ 14,90 cada
+  'e9d0485b': 14.90, // Maiara Barboza — combinado R$ 14,90 cada
 };
 function valorFotosExtras(q, lote, data, id) {
   q = Math.max(0, q || 0);
@@ -1953,7 +1955,12 @@ function linha(a) {
   }
   if (a.status !== STATUS_CANC) {
     const c = document.createElement('button'); c.className = 'btn perigo'; c.type = 'button'; c.textContent = 'Cancelar';
-    c.addEventListener('click', (e) => { e.stopPropagation(); if (confirm('Cancelar o agendamento de ' + a.nome + '?')) mudar(a, STATUS_CANC, c); });
+    c.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!confirm('Cancelar o agendamento de ' + a.nome + '?')) return;
+      const manterSinal = a.status === STATUS_OK && confirm('O sinal já pago fica retido (não reembolsável)? OK = mantém o sinal contando no caixa. Cancelar = remove o sinal do caixa.');
+      mudar(a, STATUS_CANC, c, manterSinal);
+    });
     acoes.appendChild(c);
   }
 
@@ -2089,10 +2096,10 @@ async function mudarFotosImpressasPago(a, pago, botao) {
   }
 }
 
-async function mudar(a, novo, botao) {
+async function mudar(a, novo, botao, manterSinal) {
   botao.disabled = true;
   try {
-    const r = await chamar({ acao: 'status', senha: senha, id: a.id, novo_status: novo });
+    const r = await chamar({ acao: 'status', senha: senha, id: a.id, novo_status: novo, manter_sinal: manterSinal === true });
     if (!r.ok) { $('erro-painel').textContent = r.erro; botao.disabled = false; return; }
     await carregar();
   } catch (e) {
