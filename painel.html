@@ -723,6 +723,7 @@ const PRAZOS_KANBAN = [
 ];
 function prazoKanban(a) {
   const etapa = a.etapa || 1;
+  if (etapa === 11 && a.pacote === 'Laço') return null; // pacote Laço já finaliza na etapa 11 (não tem impressões), não conta prazo de organizar impressões
   const p = PRAZOS_KANBAN.find((x) => etapa >= x.de && etapa < x.ate);
   if (!p || !a[p.campo]) return null;
   const horasPassadas = (Date.now() - a[p.campo]) / 3600000;
