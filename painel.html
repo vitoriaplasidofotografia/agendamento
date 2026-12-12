@@ -2225,11 +2225,12 @@ function trocarAba(ativa) {
 }
 $('aba-lista').addEventListener('click', () => trocarAba('lista'));
 let financeiroDesbloqueado = false;
-$('aba-financeiro').addEventListener('click', () => {
+$('aba-financeiro').addEventListener('click', async () => {
   if (financeiroDesbloqueado) { trocarAba('financeiro'); return; }
-  const digitada = prompt('Digite a senha do painel para ver o Financeiro:');
+  const digitada = prompt('Digite a senha para ver o Financeiro:');
   if (digitada === null) return;
-  if (digitada !== senha) { alert('Senha incorreta.'); return; }
+  const r = await chamar({ acao: 'financeiro_verificar', senha: digitada }).catch(() => ({ ok: false, erro: 'Sem conexão.' }));
+  if (!r.ok) { alert(r.erro || 'Senha incorreta.'); return; }
   financeiroDesbloqueado = true;
   trocarAba('financeiro');
 });
