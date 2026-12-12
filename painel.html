@@ -2224,7 +2224,15 @@ function trocarAba(ativa) {
   if (ativa === 'lotacao' && !lotacaoCarregouAlgumaVez) { lotacaoCarregouAlgumaVez = true; carregarLotacao(); }
 }
 $('aba-lista').addEventListener('click', () => trocarAba('lista'));
-$('aba-financeiro').addEventListener('click', () => trocarAba('financeiro'));
+let financeiroDesbloqueado = false;
+$('aba-financeiro').addEventListener('click', () => {
+  if (financeiroDesbloqueado) { trocarAba('financeiro'); return; }
+  const digitada = prompt('Digite a senha do painel para ver o Financeiro:');
+  if (digitada === null) return;
+  if (digitada !== senha) { alert('Senha incorreta.'); return; }
+  financeiroDesbloqueado = true;
+  trocarAba('financeiro');
+});
 $('aba-meta').addEventListener('click', () => trocarAba('meta'));
 $('aba-kanban').addEventListener('click', () => trocarAba('kanban'));
 $('aba-negociacao').addEventListener('click', () => trocarAba('negociacao'));
