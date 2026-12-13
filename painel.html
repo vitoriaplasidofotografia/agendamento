@@ -1191,9 +1191,9 @@ function desenharLotacao(diasTodos) {
 
   const semanaNome = { dom: 'domingo', seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', 'sáb': 'sábado' };
   let th = '<tr><th>Data</th><th>Dia</th><th>Horários livres</th></tr>';
-  let rows = dias.map((d) => {
+  let rows = dias.filter((d) => d.horarios_livres.length).map((d) => {
     const dd = d.data.slice(8, 10), mm = d.data.slice(5, 7);
-    return '<tr><td>' + dd + '/' + mm + '</td><td>' + (semanaNome[d.dia_semana] || d.dia_semana) + '</td><td>' + (d.horarios_livres.join(', ') || '—') + '</td></tr>';
+    return '<tr><td>' + dd + '/' + mm + '</td><td>' + (semanaNome[d.dia_semana] || d.dia_semana) + '</td><td>' + d.horarios_livres.join(', ') + '</td></tr>';
   }).join('');
   $('lot-tabela').innerHTML = th + rows;
 }
