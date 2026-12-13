@@ -320,6 +320,7 @@ a.zap:hover{text-decoration:underline}
       <div class="card">
         <button class="btn prim" id="btn-novo-agendamento" type="button" style="width:100%">+ Novo agendamento manual</button>
         <button class="btn" id="btn-gerar-link" type="button" style="width:100%;margin-top:8px">🔗 Gerar link de confirmação</button>
+        <button class="btn" id="btn-gerar-link-escolha" type="button" style="width:100%;margin-top:8px">🔗 Gerar link (cliente escolhe pacote e cenário)</button>
       </div>
       <div class="card">
         <label for="busca-whatsapp">Buscar por nome ou WhatsApp</label>
@@ -2927,6 +2928,72 @@ function abrirModalGerarLink() {
   $('gl-copiar-mensagem').addEventListener('click', () => copiarCampo('gl-mensagem', 'gl-copiar-mensagem'));
 }
 $('btn-gerar-link').addEventListener('click', abrirModalGerarLink);
+$('btn-gerar-link-escolha').addEventListener('click', abrirModalGerarLinkEscolha);
+
+function abrirModalGerarLinkEscolha() {
+  let html = '<button class="modal-fechar" id="modal-fechar" type="button">&times;</button>';
+  html += '<h2>Gerar link (cliente escolhe)</h2>';
+  html += '<p class="atualiza" style="text-align:left;margin:0 0 10px">Escolha só a data e o horário combinados. O cliente escolhe o pacote e o cenário dentro do link.</p>';
+  html += '<label for="gle-data">Data</label><input type="date" id="gle-data">';
+  html += '<label for="gle-horario">Horário</label><select id="gle-horario"><option value="">Escolha a data primeiro</option></select>';
+  html += '<button class="btn prim" id="gle-gerar" type="button" style="width:100%;margin-top:14px">Gerar link</button>';
+  html += '<div id="gle-resultado" hidden style="margin-top:12px">';
+  html += '<label for="gle-link">Link pronto</label><input type="text" id="gle-link" readonly style="width:100%;box-sizing:border-box">';
+  html += '<button class="btn" id="gle-copiar" type="button" style="width:100%;margin-top:8px">Copiar link</button>';
+  html += '<label for="gle-mensagem" style="margin-top:10px">Mensagem pronta</label><textarea id="gle-mensagem" readonly style="width:100%;min-height:70px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box"></textarea>';
+  html += '<button class="btn prim" id="gle-copiar-mensagem" type="button" style="width:100%;margin-top:8px">Copiar mensagem</button>';
+  html += '</div>';
+  html += '<p id="gle-msg" style="font-size:12px;color:var(--danger);margin:8px 0 0"></p>';
+
+  $('modal-caixa').innerHTML = html;
+  $('modal-fundo').hidden = false;
+  $('modal-fechar').addEventListener('click', fecharModal);
+
+  $('gle-data').addEventListener('change', async () => {
+    const data = $('gle-data').value;
+    const horarioSel = $('gle-horario');
+    $('gle-resultado').hidden = true;
+    if (!data) return;
+    horarioSel.innerHTML = '<option value="">Buscando horários…</option>';
+    try {
+      const r = await fetch(API_URL + '?acao=horarios&data=' + data).then((x) => x.json());
+      const ocupados = r.ocupados || [];
+      const todos = Array.from(new Set((r.horarios || []).concat(ocupados))).sort();
+      horarioSel.innerHTML = todos.length
+        ? todos.map((h) => '<option value="' + h + '"' + (ocupados.indexOf(h) !== -1 ? ' disabled' : '') + '>' + h + (ocupados.indexOf(h) !== -1 ? ' — já ocupado' : '') + '</option>').join('')
+        : '<option value="">Sem horário nesse dia</option>';
+    } catch (e) {
+      horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
+    }
+  });
+
+  $('gle-gerar').addEventListener('click', () => {
+    const data = $('gle-data').value;
+    const hora = $('gle-horario').value;
+    const msg = $('gle-msg');
+    msg.textContent = '';
+    if (!data || !hora) { msg.textContent = 'Escolha a data e o horário.'; return; }
+    const link = 'https://vitoriaplasidofotografia.github.io/agendamento/confirmar/?' +
+      new URLSearchParams({ data: data, hora: hora }).toString();
+    $('gle-link').value = link;
+    $('gle-mensagem').value = 'Para realizar o seu agendamento, só peço que entre nesse link, escolha o pacote e o cenário, finalize com seus dados certinho e conclua o pagamento do sinal ao final❤️🫶\n\n' + link;
+    $('gle-resultado').hidden = false;
+  });
+
+  async function copiarCampoEscolha(idCampo, idBotao) {
+    try {
+      await navigator.clipboard.writeText($(idCampo).value);
+      const botao = $(idBotao);
+      const textoOriginal = botao.textContent;
+      botao.textContent = 'Copiado!';
+      setTimeout(() => { botao.textContent = textoOriginal; }, 1800);
+    } catch (e) {
+      alert('Não consegui copiar automaticamente. Copie manualmente.');
+    }
+  }
+  $('gle-copiar').addEventListener('click', () => copiarCampoEscolha('gle-link', 'gle-copiar'));
+  $('gle-copiar-mensagem').addEventListener('click', () => copiarCampoEscolha('gle-mensagem', 'gle-copiar-mensagem'));
+}
 
 /* painel sem senha: entra direto, sem tela de login */
 senha = 'sem-senha';

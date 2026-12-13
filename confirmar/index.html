@@ -76,6 +76,18 @@ label.aceite input{margin-top:3px}
     <p class="sub" id="texto-erro" style="font-style:normal;font-size:15px"></p>
   </section>
 
+  <!-- escolha de pacote e cenário, quando o link não vem com eles definidos -->
+  <section class="card" id="passo-escolha" hidden>
+    <h2>Escolha seu pacote</h2>
+    <p class="sub" id="escolha-data-hora" style="font-style:normal;font-size:15px"></p>
+    <label for="escolha-pacote">Pacote</label>
+    <select id="escolha-pacote"></select>
+    <p id="escolha-preco" class="sub" style="font-style:normal;font-size:14px;margin:6px 0 0"></p>
+    <label for="escolha-cenario">Cenário</label>
+    <select id="escolha-cenario"></select>
+    <button class="btn" id="btn-escolha-continuar" type="button">Continuar</button>
+  </section>
+
   <!-- dados -->
   <section class="card" id="passo-dados" hidden>
     <h2>Seus dados</h2>
@@ -176,6 +188,9 @@ function textoData(s) {
   return new Date(s + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 }
 
+/* mesma lista de cenários oferecida no painel (ver painel.html, const CENARIOS) */
+const CENARIOS = ['Encanto', 'Tradição'];
+
 function mostrarErro(msg) {
   $('passo-carregando').hidden = true;
   $('passo-erro').hidden = false;
@@ -193,7 +208,7 @@ const escolha = {
 };
 
 (async function iniciar() {
-  if (!escolha.data || !escolha.hora || !escolha.pacoteNome || !escolha.cenario) {
+  if (!escolha.data || !escolha.hora) {
     mostrarErro('Esse link está incompleto. Peça pra Vitória gerar o link de novo.');
     return;
   }
@@ -211,30 +226,66 @@ const escolha = {
       return;
     }
     whatsappVitoria = cfgData.whatsapp || whatsappVitoria;
+    if (!escolha.lote) escolha.lote = String(cfgData.lote_index);
+
+    if (!escolha.pacoteNome || !escolha.cenario) {
+      mostrarEscolha(cfgData.pacotes || []);
+      return;
+    }
     const pacote = (cfgData.pacotes || []).filter((p) => p.nome === escolha.pacoteNome)[0];
     if (!pacote) {
       mostrarErro('Esse link está incompleto. Peça pra Vitória gerar o link de novo.');
       return;
     }
     escolha.pacote = pacote;
-    $('resumo').innerHTML = '';
-    const b = document.createElement('b'); b.textContent = textoData(escolha.data) + ' às ' + escolha.hora;
-    const s = document.createElement('small');
-    s.textContent = 'Pacote ' + pacote.nome + ' · cenário ' + escolha.cenario + ' · ' + pacote.valor_txt + ' · sinal 30%: ' + pacote.sinal_txt;
-    $('resumo').appendChild(b); $('resumo').appendChild(s);
-    if (pacote.desconto_semana) {
-      const d = document.createElement('small');
-      d.style.color = 'var(--moss-deep)'; d.style.fontWeight = '500';
-      d.textContent = '✓ 10% de desconto aplicado (sessão em dia de semana)';
-      $('resumo').appendChild(d);
-    }
-    $('aviso-entrega').hidden = !precisaAvisoEntrega(escolha.data);
-    $('passo-carregando').hidden = true;
-    $('passo-dados').hidden = false;
+    mostrarResumo(pacote);
   } catch (e) {
     mostrarErro('Não consegui carregar os dados agora. Tente de novo em instantes.');
   }
 })();
+
+function mostrarEscolha(pacotes) {
+  $('passo-carregando').hidden = true;
+  if (!pacotes.length) {
+    mostrarErro('Não encontrei pacotes disponíveis pra essa data. Fale com a Vitória.');
+    return;
+  }
+  $('escolha-data-hora').textContent = textoData(escolha.data) + ' às ' + escolha.hora;
+  $('escolha-pacote').innerHTML = pacotes.map((p) => '<option value="' + p.nome + '">' + p.nome + '</option>').join('');
+  $('escolha-cenario').innerHTML = CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('');
+  function atualizarPreco() {
+    const p = pacotes.find((x) => x.nome === $('escolha-pacote').value);
+    $('escolha-preco').textContent = p ? 'Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt : '';
+  }
+  $('escolha-pacote').addEventListener('change', atualizarPreco);
+  atualizarPreco();
+  $('btn-escolha-continuar').addEventListener('click', () => {
+    const pacote = pacotes.find((x) => x.nome === $('escolha-pacote').value);
+    escolha.pacoteNome = pacote.nome;
+    escolha.cenario = $('escolha-cenario').value;
+    escolha.pacote = pacote;
+    $('passo-escolha').hidden = true;
+    mostrarResumo(pacote);
+  }, { once: true });
+  $('passo-escolha').hidden = false;
+}
+
+function mostrarResumo(pacote) {
+  $('resumo').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = textoData(escolha.data) + ' às ' + escolha.hora;
+  const s = document.createElement('small');
+  s.textContent = 'Pacote ' + pacote.nome + ' · cenário ' + escolha.cenario + ' · ' + pacote.valor_txt + ' · sinal 30%: ' + pacote.sinal_txt;
+  $('resumo').appendChild(b); $('resumo').appendChild(s);
+  if (pacote.desconto_semana) {
+    const d = document.createElement('small');
+    d.style.color = 'var(--moss-deep)'; d.style.fontWeight = '500';
+    d.textContent = '✓ 10% de desconto aplicado (sessão em dia de semana)';
+    $('resumo').appendChild(d);
+  }
+  $('aviso-entrega').hidden = !precisaAvisoEntrega(escolha.data);
+  $('passo-carregando').hidden = true;
+  $('passo-dados').hidden = false;
+}
 
 $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
