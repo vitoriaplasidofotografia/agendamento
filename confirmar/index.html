@@ -28,6 +28,16 @@ h1{font-family:var(--script);font-weight:400;color:var(--gold);font-size:46px;li
 .sub{font-family:var(--serif);font-style:italic;color:var(--soft);font-size:18px;margin:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;box-shadow:0 10px 26px rgba(51,64,47,.06)}
 .back{appearance:none;border:0;background:none;color:var(--gold);font-size:14px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:6px 0;margin-bottom:4px}
+.pacotes{display:grid;gap:12px;margin-top:6px}
+.pac{appearance:none;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer;color:var(--ink);width:100%}
+.pac:hover{border-color:var(--gold-soft);box-shadow:0 8px 20px rgba(51,64,47,.08)}
+.pac .nome{font-family:var(--script);font-size:38px;color:var(--gold);line-height:1.05}
+.pac .linha{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px;color:var(--soft);font-size:14px}
+.pac .valor{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink)}
+.pac .sinal{font-size:13px;color:var(--moss-deep);background:#EEF3EE;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pac .inclui{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px dashed var(--line);display:grid;gap:6px}
+.pac .inclui li{font-size:13.5px;color:var(--soft);display:flex;gap:7px;align-items:baseline}
+.pac .inclui li::before{content:"\2726";color:var(--gold-soft);font-size:10px;line-height:1;position:relative;top:-1px}
 h2{font-family:var(--serif);font-weight:600;font-size:26px;margin:4px 0 8px}
 label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:14px 0 6px}
 input[type=text],input[type=tel],input[type=email],select{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:13px 14px;color:var(--ink)}
@@ -77,15 +87,33 @@ label.aceite input{margin-top:3px}
   </section>
 
   <!-- escolha de pacote e cenário, quando o link não vem com eles definidos -->
-  <section class="card" id="passo-escolha" hidden>
-    <h2>Escolha seu pacote</h2>
+  <section class="card" id="passo-escolha-pacote" hidden>
     <p class="sub" id="escolha-data-hora" style="font-style:normal;font-size:15px"></p>
-    <label for="escolha-pacote">Pacote</label>
-    <select id="escolha-pacote"></select>
-    <p id="escolha-preco" class="sub" style="font-style:normal;font-size:14px;margin:6px 0 0"></p>
-    <label for="escolha-cenario">Cenário</label>
-    <select id="escolha-cenario"></select>
-    <button class="btn" id="btn-escolha-continuar" type="button">Continuar</button>
+    <h2>Escolha o pacote</h2>
+    <div class="pacotes" id="escolha-lista-pacotes"></div>
+  </section>
+
+  <section class="card" id="passo-escolha-cenario" hidden>
+    <button class="back" id="voltar-escolha-pacote">← Trocar o pacote</button>
+    <h2>Escolha o cenário</h2>
+    <div class="pacotes">
+      <button type="button" class="pac" data-cenario="Encanto" style="display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center">
+        <img src="../img/encanto-03.jpg" alt="Prévia do cenário Encanto" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px">
+        <div>
+          <div class="nome">Encanto</div>
+          <div class="linha"><span class="valor" style="font-size:17px">Delicado e suave</span></div>
+          <p class="sub" style="margin:6px 0 0;font-size:15px">Tons claros, verde sálvia e luzes suaves.</p>
+        </div>
+      </button>
+      <button type="button" class="pac" data-cenario="Tradição" style="display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center">
+        <img src="../img/tradicao-02.jpg" alt="Prévia do cenário Tradição" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px">
+        <div>
+          <div class="nome">Tradição</div>
+          <div class="linha"><span class="valor" style="font-size:17px">Clássico e acolhedor</span></div>
+          <p class="sub" style="margin:6px 0 0;font-size:15px">O vermelho como protagonista, com bolas, almofadas e luzes quentes.</p>
+        </div>
+      </button>
+    </div>
   </section>
 
   <!-- dados -->
@@ -188,8 +216,12 @@ function textoData(s) {
   return new Date(s + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 }
 
-/* mesma lista de cenários oferecida no painel (ver painel.html, const CENARIOS) */
-const CENARIOS = ['Encanto', 'Tradição'];
+/* mesmas listas usadas na página de agendamento normal (ver index.html) */
+const INCLUI_PACOTE = {
+  'Laço': ['6 fotografias digitais', 'Galeria online para escolher em casa'],
+  'Presente': ['10 fotografias digitais', '5 fotos impressas (15x21)', '1 ímã de geladeira (estilo polaroid)', 'Galeria online para escolher em casa'],
+  'Bênção': ['15 fotografias digitais', '10 fotos impressas (15x21)', '1 bolinha de Natal com foto', '1 ímã de geladeira (estilo polaroid)', 'Galeria online para escolher em casa'],
+};
 
 function mostrarErro(msg) {
   $('passo-carregando').hidden = true;
@@ -251,24 +283,50 @@ function mostrarEscolha(pacotes) {
     return;
   }
   $('escolha-data-hora').textContent = textoData(escolha.data) + ' às ' + escolha.hora;
-  $('escolha-pacote').innerHTML = pacotes.map((p) => '<option value="' + p.nome + '">' + p.nome + '</option>').join('');
-  $('escolha-cenario').innerHTML = CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('');
-  function atualizarPreco() {
-    const p = pacotes.find((x) => x.nome === $('escolha-pacote').value);
-    $('escolha-preco').textContent = p ? 'Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt : '';
-  }
-  $('escolha-pacote').addEventListener('change', atualizarPreco);
-  atualizarPreco();
-  $('btn-escolha-continuar').addEventListener('click', () => {
-    const pacote = pacotes.find((x) => x.nome === $('escolha-pacote').value);
-    escolha.pacoteNome = pacote.nome;
-    escolha.cenario = $('escolha-cenario').value;
-    escolha.pacote = pacote;
-    $('passo-escolha').hidden = true;
-    mostrarResumo(pacote);
-  }, { once: true });
-  $('passo-escolha').hidden = false;
+  const lista = $('escolha-lista-pacotes');
+  lista.innerHTML = '';
+  pacotes.forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pac';
+    const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = p.nome;
+    const linha = document.createElement('div'); linha.className = 'linha';
+    const v = document.createElement('span'); v.className = 'valor'; v.textContent = p.valor_txt;
+    const s = document.createElement('span'); s.className = 'sinal'; s.textContent = 'Sinal 30%: ' + p.sinal_txt;
+    linha.appendChild(v); linha.appendChild(s);
+    b.appendChild(nome); b.appendChild(linha);
+    const inclui = INCLUI_PACOTE[p.nome];
+    if (inclui && inclui.length) {
+      const ul = document.createElement('ul'); ul.className = 'inclui';
+      inclui.forEach((item) => {
+        const li = document.createElement('li'); li.textContent = item;
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+    }
+    b.addEventListener('click', () => {
+      escolha.pacoteNome = p.nome;
+      escolha.pacote = p;
+      $('passo-escolha-pacote').hidden = true;
+      $('passo-escolha-cenario').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    lista.appendChild(b);
+  });
+  $('passo-escolha-pacote').hidden = false;
 }
+
+document.querySelectorAll('#passo-escolha-cenario [data-cenario]').forEach((b) => {
+  b.addEventListener('click', () => {
+    escolha.cenario = b.dataset.cenario;
+    $('passo-escolha-cenario').hidden = true;
+    mostrarResumo(escolha.pacote);
+  });
+});
+$('voltar-escolha-pacote').addEventListener('click', () => {
+  $('passo-escolha-cenario').hidden = true;
+  $('passo-escolha-pacote').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 function mostrarResumo(pacote) {
   $('resumo').innerHTML = '';
