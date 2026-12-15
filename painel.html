@@ -628,6 +628,13 @@ const STATUS_OK = 'sinal confirmado';
 const STATUS_CANC = 'cancelado';
 const ORIGENS = ['Indicação', 'Orgânico', 'Anúncio'];
 const CENARIOS = ['Encanto', 'Tradição'];
+// referência de qual cenário a Vitória tem disponível em cada horário, passada por ela mesma dia a dia;
+// só orienta o campo "Cenário" do agendamento manual, não trava nada pro site público
+const CENARIO_SUGERIDO_DATA = {
+  '2026-12-16': { '09:00': 'Tradição', '11:30': 'Encanto', '12:00': 'Encanto', '13:30': 'Encanto', '14:30': 'Tradição', '15:30': 'Tradição', '16:00': 'Tradição', '16:30': 'Tradição', '17:30': 'Tradição' },
+  '2026-12-17': { '16:30': 'Tradição', '17:30': 'Tradição' },
+  '2026-12-18': { '09:00': 'Tradição', '09:30': 'Tradição', '10:30': 'Tradição', '11:30': 'Encanto', '12:00': 'Encanto', '13:30': 'Tradição', '14:30': 'Tradição' },
+};
 
 function lerReais(txt) {
   if (!txt) return 0;
@@ -2780,14 +2787,16 @@ function abrirModalNovoAgendamento() {
         fetch(API_URL + '?acao=config&data=' + data).then((x) => x.json()),
       ]);
       const livres = rh.ok ? rh.horarios : [];
+      const sugestoes = CENARIO_SUGERIDO_DATA[data] || {};
       horarioSel.innerHTML = livres.length
-        ? livres.map((h) => '<option value="' + h + '">' + h + '</option>').join('')
+        ? livres.map((h) => '<option value="' + h + '">' + h + (sugestoes[h] ? ' — cenário sugerido: ' + sugestoes[h] : '') + '</option>').join('')
         : '<option value="">Sem horário livre nesse dia</option>';
       pacotesDoDia = rc.ok ? rc.pacotes : [];
       pacoteSel.innerHTML = pacotesDoDia.length
         ? pacotesDoDia.map((p) => '<option value="' + p.nome + '">' + p.nome + ' — ' + p.valor_txt + '</option>').join('')
         : '<option value="">Pacote indisponível</option>';
       atualizarPreco();
+      aplicarSugestaoCenario();
     } catch (e) {
       horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
       pacoteSel.innerHTML = '<option value="">Erro ao buscar</option>';
@@ -2799,6 +2808,14 @@ function abrirModalNovoAgendamento() {
     $('nag-preco').textContent = p ? 'Valor: ' + p.valor_txt + ' · Sinal (30%): ' + p.sinal_txt + (p.desconto_semana ? ' · com desconto de semana' : '') : '';
   }
 
+  function aplicarSugestaoCenario() {
+    const data = $('nag-data').value;
+    const h = $('nag-horario').value;
+    const sugestao = (CENARIO_SUGERIDO_DATA[data] || {})[h];
+    if (sugestao) $('nag-cenario').value = sugestao;
+  }
+
+  $('nag-horario').addEventListener('change', aplicarSugestaoCenario);
   $('nag-data').addEventListener('change', atualizarPorData);
   $('nag-pacote').addEventListener('change', atualizarPreco);
 
