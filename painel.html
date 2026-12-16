@@ -2153,15 +2153,17 @@ async function mudar(a, novo, botao, manterSinal) {
   }
 }
 
-const SOMENTE_KANBAN = new URLSearchParams(location.search).get('kanban') === '1';
+const PARAM_KANBAN = new URLSearchParams(location.search).get('kanban');
+const SOMENTE_KANBAN = PARAM_KANBAN === '1' || PARAM_KANBAN === 'logistica';
+const SOMENTE_LOGISTICA = PARAM_KANBAN === 'logistica';
 
 function entrarPainel() {
   $('tela-login').hidden = true;
   $('tela-painel').hidden = false;
   if (SOMENTE_KANBAN) {
     document.querySelector('.abas').hidden = true;
-    $('h1-titulo').textContent = 'Kanban';
-    trocarAba('kanban');
+    $('h1-titulo').textContent = SOMENTE_LOGISTICA ? 'Logística de Impressão' : 'Kanban';
+    trocarAba(SOMENTE_LOGISTICA ? 'logistica' : 'kanban');
   }
   const mv = lerNum(CHAVE_META, 0);
   if (mv) $('meta-valor').value = mv;
