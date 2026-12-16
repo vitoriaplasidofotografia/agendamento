@@ -282,6 +282,8 @@ a.zap:hover{text-decoration:underline}
       <button class="aba" id="aba-meta" type="button">Meta</button>
       <button class="aba" id="aba-kanban" type="button">Kanban</button>
       <button class="aba" id="aba-logistica" type="button">Logística de Impressão</button>
+      <button class="aba" id="aba-logistica-polaroid" type="button">Logística de Polaroide</button>
+      <button class="aba" id="aba-logistica-bolinha" type="button">Logística de Bolinha de Natal</button>
       <button class="aba" id="aba-negociacao" type="button">Em pré-agendamento</button>
       <button class="aba" id="aba-anuncios" type="button">Anúncios</button>
       <button class="aba" id="aba-calendario" type="button">Calendário</button>
@@ -617,6 +619,16 @@ a.zap:hover{text-decoration:underline}
     <div id="view-logistica" hidden>
       <p class="atualiza" style="text-align:left;margin:0 0 10px">Clientes do pacote Presente ou Bênção entram aqui assim que as fotos digitais são enviadas (coluna 11 do Kanban). Clientes do Laço não aparecem, porque não têm impresso/Polaroid/bolinha pra organizar. As colunas aqui são suas: use ← ✏️ → 🗑 no topo de cada uma pra mover, renomear ou excluir, e "+ Nova coluna" pra criar outra onde quiser.</p>
       <div class="kanban" id="kanban-logistica"></div>
+    </div>
+
+    <div id="view-logistica-polaroid" hidden>
+      <p class="atualiza" style="text-align:left;margin:0 0 10px">Clientes do pacote Presente ou Bênção entram aqui assim que as fotos digitais são enviadas, pra organizar só o Polaroide. As colunas aqui são suas: use ← ✏️ → 🗑 no topo de cada uma pra mover, renomear ou excluir, e "+ Nova coluna" pra criar outra onde quiser.</p>
+      <div class="kanban" id="kanban-logistica-polaroid"></div>
+    </div>
+
+    <div id="view-logistica-bolinha" hidden>
+      <p class="atualiza" style="text-align:left;margin:0 0 10px">Só clientes do pacote Bênção entram aqui (é o único que vem com bolinha de Natal), assim que as fotos digitais são enviadas. As colunas aqui são suas: use ← ✏️ → 🗑 no topo de cada uma pra mover, renomear ou excluir, e "+ Nova coluna" pra criar outra onde quiser.</p>
+      <div class="kanban" id="kanban-logistica-bolinha"></div>
     </div>
   </section>
 </div>
@@ -1398,11 +1410,6 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.coluna-cabeca')) document.querySelectorAll('.coluna-cabeca.aberto').forEach((c) => c.classList.remove('aberto'));
 });
 
-function desenharKanban() {
-  construirKanban($('kanban'), 1, 11, () => true);
-  desenharKanbanLogistica();
-}
-
 /* etapaDe/etapaAte: faixa de colunas (1-indexed, igual ETAPAS) que esse board mostra.
    filtroExtra: além de não estar cancelado, quem mais entra nesse board (ex.: só Presente/Bênção na Logística).
    A 1ª coluna do board é "pega-tudo": também recebe quem ainda não chegou nela (ex.: cliente na etapa 11
@@ -1486,45 +1493,81 @@ function kcard(a, etapa) {
   return el;
 }
 
-/* ---------- Kanban de Logística: colunas manuais, a Vitória cria/renomeia/reordena como quiser ---------- */
-let colunasLogistica = null; // carregado 1x do servidor; array de {id, nome}, nessa mesma ordem visual
-let carregandoColunasLogistica = false;
-const COLUNAS_LOGISTICA_PADRAO_FALLBACK = [
-  { id: 'organizando', nome: 'Organizando as Impressões' },
-  { id: 'photoshop', nome: 'No Photoshop - carrinho' },
-  { id: 'polaroid', nome: 'Polaroides - No carrinho' },
-  { id: 'buscar', nome: 'Buscar fotos Físicas' },
-  { id: 'prontas', nome: 'Fotos Físicas Prontas para Retirar' },
-  { id: 'enviadas', nome: 'Fotos Físicas Enviadas - Finalizado' },
+/* ---------- Quadros de Logística (Impressão / Polaroide / Bolinha de Natal): colunas manuais, a Vitória cria/renomeia/reordena como quiser ---------- */
+const QUADROS_LOGISTICA = [
+  {
+    quadro: 'impressao', elementoId: 'kanban-logistica', campo: 'etapa_logistica_id', botaoCodigos: true,
+    filtro: (a) => a.pacote === 'Presente' || a.pacote === 'Bênção',
+    padrao: [
+      { id: 'organizando', nome: 'Organizando as Impressões' },
+      { id: 'photoshop', nome: 'No Photoshop - carrinho' },
+      { id: 'polaroid', nome: 'Polaroides - No carrinho' },
+      { id: 'buscar', nome: 'Buscar fotos Físicas' },
+      { id: 'prontas', nome: 'Fotos Físicas Prontas para Retirar' },
+      { id: 'enviadas', nome: 'Fotos Físicas Enviadas - Finalizado' },
+    ],
+  },
+  {
+    quadro: 'polaroid', elementoId: 'kanban-logistica-polaroid', campo: 'etapa_logistica_polaroid_id', botaoCodigos: false,
+    filtro: (a) => a.pacote === 'Presente' || a.pacote === 'Bênção',
+    padrao: [
+      { id: 'organizando', nome: 'Organizando' },
+      { id: 'imprimindo', nome: 'Imprimindo' },
+      { id: 'prontas', nome: 'Prontas para Retirar/Enviar' },
+      { id: 'enviadas', nome: 'Entregue - Finalizado' },
+    ],
+  },
+  {
+    quadro: 'bolinha', elementoId: 'kanban-logistica-bolinha', campo: 'etapa_logistica_bolinha_id', botaoCodigos: false,
+    filtro: (a) => a.pacote === 'Bênção',
+    padrao: [
+      { id: 'organizando', nome: 'Organizando' },
+      { id: 'imprimindo', nome: 'Imprimindo' },
+      { id: 'prontas', nome: 'Prontas para Retirar/Enviar' },
+      { id: 'enviadas', nome: 'Entregue - Finalizado' },
+    ],
+  },
 ];
+const colunasPorQuadro = {}; // quadro -> array de {id, nome} | undefined (ainda não carregado)
+const carregandoColunasPorQuadro = {};
 
-async function garantirColunasLogistica() {
-  if (colunasLogistica || carregandoColunasLogistica) return;
-  carregandoColunasLogistica = true;
-  try {
-    const r = await chamar({ acao: 'logistica_colunas_listar', senha: senha });
-    colunasLogistica = r.ok ? r.colunas : COLUNAS_LOGISTICA_PADRAO_FALLBACK;
-  } catch (e) {
-    colunasLogistica = COLUNAS_LOGISTICA_PADRAO_FALLBACK;
-  }
-  carregandoColunasLogistica = false;
-  desenharKanbanLogistica();
+function defQuadro(quadro) {
+  return QUADROS_LOGISTICA.find((d) => d.quadro === quadro);
 }
 
-function desenharKanbanLogistica() {
-  const board = $('kanban-logistica');
+async function garantirColunasLogistica(def) {
+  if (colunasPorQuadro[def.quadro] || carregandoColunasPorQuadro[def.quadro]) return;
+  carregandoColunasPorQuadro[def.quadro] = true;
+  try {
+    const r = await chamar({ acao: 'logistica_colunas_listar', senha: senha, quadro: def.quadro });
+    colunasPorQuadro[def.quadro] = r.ok ? r.colunas : def.padrao;
+  } catch (e) {
+    colunasPorQuadro[def.quadro] = def.padrao;
+  }
+  carregandoColunasPorQuadro[def.quadro] = false;
+  desenharKanbanLogistica(def);
+}
+
+function desenharKanban() {
+  construirKanban($('kanban'), 1, 11, () => true);
+  QUADROS_LOGISTICA.forEach((def) => desenharKanbanLogistica(def));
+}
+
+function desenharKanbanLogistica(def) {
+  const board = $(def.elementoId);
   if (!board) return;
   board.innerHTML = '';
-  if (!colunasLogistica) {
+  const colunas = colunasPorQuadro[def.quadro];
+  if (!colunas) {
     board.innerHTML = '<p class="atualiza" style="text-align:center">Carregando colunas…</p>';
-    garantirColunasLogistica();
+    garantirColunasLogistica(def);
     return;
   }
-  const ativos = dados.filter((a) => a.status !== STATUS_CANC && (a.pacote === 'Presente' || a.pacote === 'Bênção'));
-  colunasLogistica.forEach((coluna, posicao) => {
+  const ativos = dados.filter((a) => a.status !== STATUS_CANC && def.filtro(a));
+  colunas.forEach((coluna, posicao) => {
     const col = document.createElement('div'); col.className = 'coluna'; col.dataset.colunaId = coluna.id;
     const itens = ativos.filter((a) => {
-      const id = a.etapa_logistica_id || '';
+      const id = a[def.campo] || '';
       return posicao === 0 ? (id === coluna.id || !id) : id === coluna.id;
     });
 
@@ -1537,13 +1580,13 @@ function desenharKanbanLogistica() {
     ferramentas.style.cssText = 'display:flex;gap:4px;margin-top:6px';
     const botaoEstilo = 'border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px';
     const btnEsq = document.createElement('button'); btnEsq.type = 'button'; btnEsq.textContent = '←'; btnEsq.title = 'Mover coluna pra esquerda'; btnEsq.style.cssText = botaoEstilo; btnEsq.disabled = posicao === 0;
-    btnEsq.addEventListener('click', (e) => { e.stopPropagation(); moverColunaLogistica(coluna.id, -1); });
+    btnEsq.addEventListener('click', (e) => { e.stopPropagation(); moverColunaLogistica(def, coluna.id, -1); });
     const btnRenomear = document.createElement('button'); btnRenomear.type = 'button'; btnRenomear.textContent = '✏️'; btnRenomear.title = 'Renomear coluna'; btnRenomear.style.cssText = botaoEstilo;
-    btnRenomear.addEventListener('click', (e) => { e.stopPropagation(); renomearColunaLogistica(coluna.id); });
-    const btnDir = document.createElement('button'); btnDir.type = 'button'; btnDir.textContent = '→'; btnDir.title = 'Mover coluna pra direita'; btnDir.style.cssText = botaoEstilo; btnDir.disabled = posicao === colunasLogistica.length - 1;
-    btnDir.addEventListener('click', (e) => { e.stopPropagation(); moverColunaLogistica(coluna.id, 1); });
+    btnRenomear.addEventListener('click', (e) => { e.stopPropagation(); renomearColunaLogistica(def, coluna.id); });
+    const btnDir = document.createElement('button'); btnDir.type = 'button'; btnDir.textContent = '→'; btnDir.title = 'Mover coluna pra direita'; btnDir.style.cssText = botaoEstilo; btnDir.disabled = posicao === colunas.length - 1;
+    btnDir.addEventListener('click', (e) => { e.stopPropagation(); moverColunaLogistica(def, coluna.id, 1); });
     const btnExcluir = document.createElement('button'); btnExcluir.type = 'button'; btnExcluir.textContent = '🗑'; btnExcluir.title = 'Excluir coluna'; btnExcluir.style.cssText = botaoEstilo;
-    btnExcluir.addEventListener('click', (e) => { e.stopPropagation(); excluirColunaLogistica(coluna.id); });
+    btnExcluir.addEventListener('click', (e) => { e.stopPropagation(); excluirColunaLogistica(def, coluna.id); });
     [btnEsq, btnRenomear, btnDir, btnExcluir].forEach((b) => ferramentas.appendChild(b));
     cabeca.appendChild(ferramentas);
     col.appendChild(cabeca);
@@ -1553,7 +1596,7 @@ function desenharKanbanLogistica() {
       const v = document.createElement('div'); v.className = 'kvazia'; v.textContent = 'Vazio';
       col.appendChild(v);
     }
-    itens.forEach((a) => col.appendChild(kcardLogistica(a, coluna, posicao === colunasLogistica.length - 1)));
+    itens.forEach((a) => col.appendChild(kcardLogistica(a, coluna, posicao === colunas.length - 1, def)));
     col.appendChild(soltar);
 
     col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('sobre'); });
@@ -1563,7 +1606,7 @@ function desenharKanbanLogistica() {
       col.classList.remove('sobre');
       const id = e.dataTransfer.getData('text/plain');
       const a = dados.find((x) => String(x.id) === id);
-      if (a && (a.etapa_logistica_id || '') !== coluna.id) moverLogistica(a, coluna.id);
+      if (a && (a[def.campo] || '') !== coluna.id) moverLogistica(def, a, coluna.id);
     });
 
     board.appendChild(col);
@@ -1573,12 +1616,12 @@ function desenharKanbanLogistica() {
   colAdd.style.cssText = 'flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;padding-top:14px;width:230px';
   const btnAdd = document.createElement('button'); btnAdd.type = 'button'; btnAdd.textContent = '+ Nova coluna';
   btnAdd.style.cssText = 'border:1px dashed var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--soft);width:100%';
-  btnAdd.addEventListener('click', adicionarColunaLogistica);
+  btnAdd.addEventListener('click', () => adicionarColunaLogistica(def));
   colAdd.appendChild(btnAdd);
   board.appendChild(colAdd);
 }
 
-function kcardLogistica(a, coluna, ehUltima) {
+function kcardLogistica(a, coluna, ehUltima, def) {
   const el = document.createElement('div'); el.className = 'kcard';
   el.draggable = true;
   el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(a.id)); el.classList.add('arrastando'); });
@@ -1597,23 +1640,25 @@ function kcardLogistica(a, coluna, ehUltima) {
     const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
     el.appendChild(prazoEl);
   }
-  const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
-  btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
-  btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
-  el.appendChild(btnCodigos);
+  if (def.botaoCodigos) {
+    const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
+    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
+    el.appendChild(btnCodigos);
+  }
   if (ehUltima) el.classList.add('kcard-finalizado');
   return el;
 }
 
-async function moverLogistica(a, colunaId) {
-  const anterior = a.etapa_logistica_id || '';
-  a.etapa_logistica_id = colunaId;
-  desenharKanbanLogistica();
+async function moverLogistica(def, a, colunaId) {
+  const anterior = a[def.campo] || '';
+  a[def.campo] = colunaId;
+  desenharKanbanLogistica(def);
   try {
-    const r = await chamar({ acao: 'etapa_logistica', senha: senha, id: a.id, coluna: colunaId });
-    if (!r.ok) { a.etapa_logistica_id = anterior; desenharKanbanLogistica(); $('erro-painel').textContent = r.erro; }
+    const r = await chamar({ acao: 'etapa_logistica', senha: senha, quadro: def.quadro, id: a.id, coluna: colunaId });
+    if (!r.ok) { a[def.campo] = anterior; desenharKanbanLogistica(def); $('erro-painel').textContent = r.erro; }
   } catch (e) {
-    a.etapa_logistica_id = anterior; desenharKanbanLogistica(); $('erro-painel').textContent = 'Não consegui mover. Tente de novo.';
+    a[def.campo] = anterior; desenharKanbanLogistica(def); $('erro-painel').textContent = 'Não consegui mover. Tente de novo.';
   }
 }
 
@@ -1621,46 +1666,48 @@ function gerarIdColuna() {
   return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-async function salvarColunasLogistica() {
-  desenharKanbanLogistica();
-  const r = await chamar({ acao: 'logistica_colunas_salvar', senha: senha, colunas: colunasLogistica }).catch(() => ({ ok: false, erro: 'Sem conexão.' }));
+async function salvarColunasLogistica(def) {
+  desenharKanbanLogistica(def);
+  const r = await chamar({ acao: 'logistica_colunas_salvar', senha: senha, quadro: def.quadro, colunas: colunasPorQuadro[def.quadro] }).catch(() => ({ ok: false, erro: 'Sem conexão.' }));
   if (!r.ok) $('erro-painel').textContent = r.erro || 'Não consegui salvar as colunas.';
 }
 
-function adicionarColunaLogistica() {
+function adicionarColunaLogistica(def) {
   const nome = (prompt('Nome da nova coluna:') || '').trim();
   if (!nome) return;
-  colunasLogistica.push({ id: gerarIdColuna(), nome: nome });
-  salvarColunasLogistica();
+  colunasPorQuadro[def.quadro].push({ id: gerarIdColuna(), nome: nome });
+  salvarColunasLogistica(def);
 }
 
-function renomearColunaLogistica(id) {
-  const coluna = colunasLogistica.find((c) => c.id === id);
+function renomearColunaLogistica(def, id) {
+  const coluna = colunasPorQuadro[def.quadro].find((c) => c.id === id);
   if (!coluna) return;
   const novoNome = (prompt('Novo nome da coluna:', coluna.nome) || '').trim();
   if (!novoNome) return;
   coluna.nome = novoNome;
-  salvarColunasLogistica();
+  salvarColunasLogistica(def);
 }
 
-function moverColunaLogistica(id, direcao) {
-  const i = colunasLogistica.findIndex((c) => c.id === id);
+function moverColunaLogistica(def, id, direcao) {
+  const colunas = colunasPorQuadro[def.quadro];
+  const i = colunas.findIndex((c) => c.id === id);
   const j = i + direcao;
-  if (i < 0 || j < 0 || j >= colunasLogistica.length) return;
-  const tmp = colunasLogistica[i];
-  colunasLogistica[i] = colunasLogistica[j];
-  colunasLogistica[j] = tmp;
-  salvarColunasLogistica();
+  if (i < 0 || j < 0 || j >= colunas.length) return;
+  const tmp = colunas[i];
+  colunas[i] = colunas[j];
+  colunas[j] = tmp;
+  salvarColunasLogistica(def);
 }
 
-function excluirColunaLogistica(id) {
-  const primeiro = colunasLogistica[0] && colunasLogistica[0].id === id;
-  const emUso = dados.some((a) => a.etapa_logistica_id === id || (primeiro && !a.etapa_logistica_id && (a.pacote === 'Presente' || a.pacote === 'Bênção') && a.status !== STATUS_CANC));
+function excluirColunaLogistica(def, id) {
+  const colunas = colunasPorQuadro[def.quadro];
+  const primeiro = colunas[0] && colunas[0].id === id;
+  const emUso = dados.some((a) => a[def.campo] === id || (primeiro && !a[def.campo] && def.filtro(a) && a.status !== STATUS_CANC));
   if (emUso) { alert('Essa coluna tem cliente(s) nela. Mova todo mundo pra outra coluna antes de excluir.'); return; }
-  if (colunasLogistica.length <= 1) { alert('Precisa ter pelo menos 1 coluna.'); return; }
+  if (colunas.length <= 1) { alert('Precisa ter pelo menos 1 coluna.'); return; }
   if (!confirm('Excluir essa coluna?')) return;
-  colunasLogistica = colunasLogistica.filter((c) => c.id !== id);
-  salvarColunasLogistica();
+  colunasPorQuadro[def.quadro] = colunas.filter((c) => c.id !== id);
+  salvarColunasLogistica(def);
 }
 
 function linhaModal(rot, val) {
@@ -1696,10 +1743,14 @@ function abrirModal(a, etapa) {
   html += '</div>';
   html += '<p id="modal-criancas-msg" style="font-size:12px;color:var(--danger);margin:-6px 0 8px;text-align:right"></p>';
   html += linhaModal('Etapa do Kanban', etapa + '. ' + ETAPAS[etapa - 1]);
-  if (a.etapa_logistica_id) {
-    const colunaAtual = (colunasLogistica || []).find((c) => c.id === a.etapa_logistica_id);
-    html += linhaModal('Coluna de Logística', colunaAtual ? colunaAtual.nome : a.etapa_logistica_id);
-  }
+  const ROTULOS_QUADRO_LOGISTICA = { impressao: 'Coluna — Logística de Impressão', polaroid: 'Coluna — Logística de Polaroide', bolinha: 'Coluna — Logística de Bolinha de Natal' };
+  QUADROS_LOGISTICA.forEach((def) => {
+    const colId = a[def.campo];
+    if (!colId) return;
+    const colunas = colunasPorQuadro[def.quadro] || [];
+    const colunaAtual = colunas.find((c) => c.id === colId);
+    html += linhaModal(ROTULOS_QUADRO_LOGISTICA[def.quadro], colunaAtual ? colunaAtual.nome : colId);
+  });
   html += '<div class="modal-secao">Contato</div>';
   html += linhaModal('WhatsApp', '<a class="zap" target="_blank" rel="noopener" href="https://wa.me/' + numero + '">' + numero + '</a>');
   html += '<div class="modal-linha"><span class="rot">E-mail</span><span class="val">' + (a.email || '—') + '<button class="btn-lapis" id="modal-email-editar" type="button" title="Editar e-mail">✏️</button></span></div>';
@@ -2334,18 +2385,20 @@ async function mudar(a, novo, botao, manterSinal) {
 }
 
 const PARAM_KANBAN = new URLSearchParams(location.search).get('kanban');
-const SOMENTE_KANBAN = PARAM_KANBAN === '1' || PARAM_KANBAN === 'logistica';
-const SOMENTE_LOGISTICA = PARAM_KANBAN === 'logistica';
+const MAPA_ABA_PRESA = { '1': 'kanban', logistica: 'logistica', logistica_polaroid: 'logistica_polaroid', logistica_bolinha: 'logistica_bolinha' };
+const SOMENTE_KANBAN = MAPA_ABA_PRESA.hasOwnProperty(PARAM_KANBAN);
+const ABA_PRESA = MAPA_ABA_PRESA[PARAM_KANBAN];
+const BOTOES_ABA_PRESA = ['aba-kanban', 'aba-logistica', 'aba-logistica-polaroid', 'aba-logistica-bolinha'];
 
 function entrarPainel() {
   $('tela-login').hidden = true;
   $('tela-painel').hidden = false;
   if (SOMENTE_KANBAN) {
-    // só deixa visíveis os botões de Kanban e Logística, pra poder alternar entre os dois nessa visualização presa
+    // só deixa visíveis os botões dos 4 boards (Kanban + os 3 de Logística), pra poder alternar entre eles nessa visualização presa
     Array.from(document.querySelectorAll('.abas .aba')).forEach((btn) => {
-      btn.hidden = btn.id !== 'aba-kanban' && btn.id !== 'aba-logistica';
+      btn.hidden = BOTOES_ABA_PRESA.indexOf(btn.id) === -1;
     });
-    trocarAba(SOMENTE_LOGISTICA ? 'logistica' : 'kanban');
+    trocarAba(ABA_PRESA);
   }
   const mv = lerNum(CHAVE_META, 0);
   if (mv) $('meta-valor').value = mv;
@@ -2439,14 +2492,18 @@ $('filtro-limpar').addEventListener('click', () => {
   board.addEventListener('click', (e) => { if (moveu) { e.stopPropagation(); moveu = false; } }, true);
 })();
 function trocarAba(ativa) {
-  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', logistica: 'aba-logistica', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato', lotacao: 'aba-lotacao' };
-  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', logistica: 'view-logistica', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato', lotacao: 'view-lotacao' };
+  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', logistica: 'aba-logistica', logistica_polaroid: 'aba-logistica-polaroid', logistica_bolinha: 'aba-logistica-bolinha', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato', lotacao: 'aba-lotacao' };
+  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', logistica: 'view-logistica', logistica_polaroid: 'view-logistica-polaroid', logistica_bolinha: 'view-logistica-bolinha', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato', lotacao: 'view-lotacao' };
+  const BOARDS_KANBAN = ['kanban', 'logistica', 'logistica_polaroid', 'logistica_bolinha'];
   Object.keys(abas).forEach((k) => {
     $(abas[k]).classList.toggle('ativa', k === ativa);
     $(views[k]).hidden = k !== ativa;
   });
-  document.querySelector('.wrap').classList.toggle('kanban-aberto', ativa === 'kanban' || ativa === 'logistica');
-  if (SOMENTE_KANBAN) $('h1-titulo').textContent = ativa === 'logistica' ? 'Logística de Impressão' : 'Kanban';
+  document.querySelector('.wrap').classList.toggle('kanban-aberto', BOARDS_KANBAN.indexOf(ativa) !== -1);
+  if (SOMENTE_KANBAN) {
+    const titulos = { kanban: 'Kanban', logistica: 'Logística de Impressão', logistica_polaroid: 'Logística de Polaroide', logistica_bolinha: 'Logística de Bolinha de Natal' };
+    $('h1-titulo').textContent = titulos[ativa] || 'Kanban';
+  }
   $('card-filtros').hidden = ativa === 'negociacao' || ativa === 'calendario' || ativa === 'extrato' || ativa === 'lotacao';
   if (ativa === 'calendario' && !calCarregouAlgumaVez) { calCarregouAlgumaVez = true; carregarCalendario(); }
   if (ativa === 'relatorio') desenharRelatorio();
@@ -2467,6 +2524,8 @@ $('aba-financeiro').addEventListener('click', async () => {
 $('aba-meta').addEventListener('click', () => trocarAba('meta'));
 $('aba-kanban').addEventListener('click', () => trocarAba('kanban'));
 $('aba-logistica').addEventListener('click', () => trocarAba('logistica'));
+$('aba-logistica-polaroid').addEventListener('click', () => trocarAba('logistica_polaroid'));
+$('aba-logistica-bolinha').addEventListener('click', () => trocarAba('logistica_bolinha'));
 $('aba-negociacao').addEventListener('click', () => trocarAba('negociacao'));
 $('aba-lotacao').addEventListener('click', () => trocarAba('lotacao'));
 $('aba-anuncios').addEventListener('click', () => trocarAba('anuncios'));
