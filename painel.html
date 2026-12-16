@@ -1647,19 +1647,16 @@ function kcardLogistica(a, coluna, ehUltima, def) {
     el.appendChild(btnCodigos);
   }
   if (def.quadro === 'polaroid') {
-    const linha = document.createElement('div');
-    linha.style.cssText = 'margin-top:6px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:4px';
-    const texto = document.createElement('span'); texto.textContent = 'Nº do Polaroide: ' + (a.codigo_polaroid || '—');
-    const btnEditar = document.createElement('button'); btnEditar.type = 'button'; btnEditar.textContent = '✏️'; btnEditar.title = 'Editar número do Polaroide';
-    btnEditar.style.cssText = 'border:none;background:none;cursor:pointer;font-size:11px;padding:0';
-    btnEditar.addEventListener('click', (e) => {
+    const btnPolaroid = document.createElement('button'); btnPolaroid.type = 'button';
+    btnPolaroid.textContent = 'Nº do Polaroide: ' + (a.codigo_polaroid || '—');
+    btnPolaroid.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    btnPolaroid.addEventListener('click', (e) => {
       e.stopPropagation();
       const novo = (prompt('Número da foto do Polaroide:', a.codigo_polaroid || '') || '').trim();
       if (novo === (a.codigo_polaroid || '')) return;
       salvarCodigoPolaroid(a, novo);
     });
-    linha.appendChild(texto); linha.appendChild(btnEditar);
-    el.appendChild(linha);
+    el.appendChild(btnPolaroid);
   }
   if (ehUltima) el.classList.add('kcard-finalizado');
   return el;
