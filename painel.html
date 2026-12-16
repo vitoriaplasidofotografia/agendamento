@@ -2161,8 +2161,10 @@ function entrarPainel() {
   $('tela-login').hidden = true;
   $('tela-painel').hidden = false;
   if (SOMENTE_KANBAN) {
-    document.querySelector('.abas').hidden = true;
-    $('h1-titulo').textContent = SOMENTE_LOGISTICA ? 'Logística de Impressão' : 'Kanban';
+    // só deixa visíveis os botões de Kanban e Logística, pra poder alternar entre os dois nessa visualização presa
+    Array.from(document.querySelectorAll('.abas .aba')).forEach((btn) => {
+      btn.hidden = btn.id !== 'aba-kanban' && btn.id !== 'aba-logistica';
+    });
     trocarAba(SOMENTE_LOGISTICA ? 'logistica' : 'kanban');
   }
   const mv = lerNum(CHAVE_META, 0);
@@ -2264,6 +2266,7 @@ function trocarAba(ativa) {
     $(views[k]).hidden = k !== ativa;
   });
   document.querySelector('.wrap').classList.toggle('kanban-aberto', ativa === 'kanban' || ativa === 'logistica');
+  if (SOMENTE_KANBAN) $('h1-titulo').textContent = ativa === 'logistica' ? 'Logística de Impressão' : 'Kanban';
   $('card-filtros').hidden = ativa === 'negociacao' || ativa === 'calendario' || ativa === 'extrato' || ativa === 'lotacao';
   if (ativa === 'calendario' && !calCarregouAlgumaVez) { calCarregouAlgumaVez = true; carregarCalendario(); }
   if (ativa === 'relatorio') desenharRelatorio();
