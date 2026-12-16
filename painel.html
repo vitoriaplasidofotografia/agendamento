@@ -1591,6 +1591,12 @@ function kcardLogistica(a, coluna, ehUltima) {
   const whats = document.createElement('div'); whats.className = 'whats';
   whats.textContent = formatarWhatsapp(a.whatsapp);
   el.appendChild(whats);
+  const prazo = prazoKanban(a);
+  if (prazo) {
+    el.classList.add(prazo.classe);
+    const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
+    el.appendChild(prazoEl);
+  }
   const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
   btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
   btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
