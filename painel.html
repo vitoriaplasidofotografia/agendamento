@@ -651,9 +651,16 @@ function formatarWhatsapp(w) {
   if (n.length === 10) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6);
   return n;
 }
-/* custo estimado de produção de cada pacote (fotos impressas, Polaroid, bolinha de Natal) */
-const CUSTO_PACOTE = { 'Laço': 0, 'Presente': 22.50, 'Bênção': 43.15 };
-const CUSTO_FOTO_IMPRESSA = 2.95;
+/* custo unitário de produção de cada item (fotos impressas, Polaroid, bolinha de Natal) */
+const CUSTO_FOTO_IMPRESSA = 1.75;
+const CUSTO_POLAROID = 3.95;
+const CUSTO_BOLINHA = 7.90;
+/* custo estimado de produção de cada pacote: Laço não vem com nada; Presente vem com 5 impressas + 1 polaroid; Bênção vem com 10 impressas + 1 polaroid + 1 bolinha */
+const CUSTO_PACOTE = {
+  'Laço': 0,
+  'Presente': 5 * CUSTO_FOTO_IMPRESSA + 1 * CUSTO_POLAROID,
+  'Bênção': 10 * CUSTO_FOTO_IMPRESSA + 1 * CUSTO_POLAROID + 1 * CUSTO_BOLINHA,
+};
 function custoDe(a) {
   const base = CUSTO_PACOTE.hasOwnProperty(a.pacote) ? CUSTO_PACOTE[a.pacote] : 0;
   return base + (a.fotos_impressas || 0) * CUSTO_FOTO_IMPRESSA;
