@@ -1423,10 +1423,7 @@ function construirKanban(board, etapaDe, etapaAte, filtroExtra) {
     const col = document.createElement('div'); col.className = 'coluna'; col.dataset.etapa = etapa;
     const itens = ativos.filter((a) => {
       const etapaAtual = a.etapa || 1;
-      const naEtapa = etapa === etapaDe ? etapaAtual <= etapa : etapaAtual === etapa;
-      if (!naEtapa) return false;
-      if (etapa === 11 && a.pacote !== 'Presente' && a.pacote !== 'Bênção') return false;
-      return true;
+      return etapa === etapaDe ? etapaAtual <= etapa : etapaAtual === etapa;
     });
 
     const cabeca = document.createElement('div'); cabeca.className = 'coluna-cabeca';
