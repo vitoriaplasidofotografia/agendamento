@@ -281,6 +281,7 @@ a.zap:hover{text-decoration:underline}
       <button class="aba" id="aba-financeiro" type="button">Financeiro</button>
       <button class="aba" id="aba-meta" type="button">Meta</button>
       <button class="aba" id="aba-kanban" type="button">Kanban</button>
+      <button class="aba" id="aba-logistica" type="button">Logística de Impressão</button>
       <button class="aba" id="aba-negociacao" type="button">Em pré-agendamento</button>
       <button class="aba" id="aba-anuncios" type="button">Anúncios</button>
       <button class="aba" id="aba-calendario" type="button">Calendário</button>
@@ -611,6 +612,11 @@ a.zap:hover{text-decoration:underline}
     <div id="view-kanban" hidden>
       <p class="atualiza" style="text-align:left;margin:0 0 10px">Cada cliente agendada entra na 1ª coluna. Clique no card pra ver os detalhes, ou arraste pra mover de etapa. O filtro de período acima também vale aqui.</p>
       <div class="kanban" id="kanban"></div>
+    </div>
+
+    <div id="view-logistica" hidden>
+      <p class="atualiza" style="text-align:left;margin:0 0 10px">Clientes do pacote Presente ou Bênção entram aqui assim que as fotos digitais são enviadas (coluna 11 do Kanban). Clientes do Laço não aparecem, porque não têm impresso/Polaroid/bolinha pra organizar.</p>
+      <div class="kanban" id="kanban-logistica"></div>
     </div>
   </section>
 </div>
@@ -1393,13 +1399,25 @@ document.addEventListener('click', (e) => {
 });
 
 function desenharKanban() {
-  const board = $('kanban');
+  construirKanban($('kanban'), 1, 11, () => true);
+  construirKanban($('kanban-logistica'), 12, ETAPAS.length, (a) => a.pacote === 'Presente' || a.pacote === 'Bênção');
+}
+
+/* etapaDe/etapaAte: faixa de colunas (1-indexed, igual ETAPAS) que esse board mostra.
+   filtroExtra: além de não estar cancelado, quem mais entra nesse board (ex.: só Presente/Bênção na Logística).
+   A 1ª coluna do board é "pega-tudo": também recebe quem ainda não chegou nela (ex.: cliente na etapa 11
+   já aparece na 1ª coluna da Logística, etapa 12, sem precisar que alguém arraste ela manualmente). */
+function construirKanban(board, etapaDe, etapaAte, filtroExtra) {
   board.innerHTML = '';
-  const ativos = dados.filter((a) => a.status !== STATUS_CANC);
-  ETAPAS.forEach((nome, idx) => {
+  const ativos = dados.filter((a) => a.status !== STATUS_CANC && filtroExtra(a));
+  ETAPAS.slice(etapaDe - 1, etapaAte).forEach((nome, idxRel) => {
+    const idx = etapaDe - 1 + idxRel;
     const etapa = idx + 1;
     const col = document.createElement('div'); col.className = 'coluna'; col.dataset.etapa = etapa;
-    const itens = ativos.filter((a) => (a.etapa || 1) === etapa);
+    const itens = ativos.filter((a) => {
+      const etapaAtual = a.etapa || 1;
+      return etapa === etapaDe ? etapaAtual <= etapa : etapaAtual === etapa;
+    });
 
     const cabeca = document.createElement('div'); cabeca.className = 'coluna-cabeca';
     const titulo = document.createElement('h3'); titulo.textContent = etapa + '. ' + nome;
@@ -2237,13 +2255,13 @@ $('filtro-limpar').addEventListener('click', () => {
   board.addEventListener('click', (e) => { if (moveu) { e.stopPropagation(); moveu = false; } }, true);
 })();
 function trocarAba(ativa) {
-  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato', lotacao: 'aba-lotacao' };
-  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato', lotacao: 'view-lotacao' };
+  const abas = { lista: 'aba-lista', financeiro: 'aba-financeiro', meta: 'aba-meta', kanban: 'aba-kanban', logistica: 'aba-logistica', negociacao: 'aba-negociacao', anuncios: 'aba-anuncios', calendario: 'aba-calendario', relatorio: 'aba-relatorio', extrato: 'aba-extrato', lotacao: 'aba-lotacao' };
+  const views = { lista: 'view-lista', financeiro: 'view-financeiro', meta: 'view-meta', kanban: 'view-kanban', logistica: 'view-logistica', negociacao: 'view-negociacao', anuncios: 'view-anuncios', calendario: 'view-calendario', relatorio: 'view-relatorio', extrato: 'view-extrato', lotacao: 'view-lotacao' };
   Object.keys(abas).forEach((k) => {
     $(abas[k]).classList.toggle('ativa', k === ativa);
     $(views[k]).hidden = k !== ativa;
   });
-  document.querySelector('.wrap').classList.toggle('kanban-aberto', ativa === 'kanban');
+  document.querySelector('.wrap').classList.toggle('kanban-aberto', ativa === 'kanban' || ativa === 'logistica');
   $('card-filtros').hidden = ativa === 'negociacao' || ativa === 'calendario' || ativa === 'extrato' || ativa === 'lotacao';
   if (ativa === 'calendario' && !calCarregouAlgumaVez) { calCarregouAlgumaVez = true; carregarCalendario(); }
   if (ativa === 'relatorio') desenharRelatorio();
@@ -2263,6 +2281,7 @@ $('aba-financeiro').addEventListener('click', async () => {
 });
 $('aba-meta').addEventListener('click', () => trocarAba('meta'));
 $('aba-kanban').addEventListener('click', () => trocarAba('kanban'));
+$('aba-logistica').addEventListener('click', () => trocarAba('logistica'));
 $('aba-negociacao').addEventListener('click', () => trocarAba('negociacao'));
 $('aba-lotacao').addEventListener('click', () => trocarAba('lotacao'));
 $('aba-anuncios').addEventListener('click', () => trocarAba('anuncios'));
