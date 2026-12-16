@@ -1646,8 +1646,35 @@ function kcardLogistica(a, coluna, ehUltima, def) {
     btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
     el.appendChild(btnCodigos);
   }
+  if (def.quadro === 'polaroid') {
+    const linha = document.createElement('div');
+    linha.style.cssText = 'margin-top:6px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:4px';
+    const texto = document.createElement('span'); texto.textContent = 'Nº do Polaroide: ' + (a.codigo_polaroid || '—');
+    const btnEditar = document.createElement('button'); btnEditar.type = 'button'; btnEditar.textContent = '✏️'; btnEditar.title = 'Editar número do Polaroide';
+    btnEditar.style.cssText = 'border:none;background:none;cursor:pointer;font-size:11px;padding:0';
+    btnEditar.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const novo = (prompt('Número da foto do Polaroide:', a.codigo_polaroid || '') || '').trim();
+      if (novo === (a.codigo_polaroid || '')) return;
+      salvarCodigoPolaroid(a, novo);
+    });
+    linha.appendChild(texto); linha.appendChild(btnEditar);
+    el.appendChild(linha);
+  }
   if (ehUltima) el.classList.add('kcard-finalizado');
   return el;
+}
+
+async function salvarCodigoPolaroid(a, novoCodigo) {
+  const anterior = a.codigo_polaroid || '';
+  a.codigo_polaroid = novoCodigo;
+  desenharKanbanLogistica(defQuadro('polaroid'));
+  try {
+    const r = await chamar({ acao: 'codigos_impressao', senha: senha, id: a.id, codigos_impressao: a.codigos_impressao || '', codigo_polaroid: novoCodigo, codigo_bolinha: a.codigo_bolinha || '' });
+    if (!r.ok) { a.codigo_polaroid = anterior; desenharKanbanLogistica(defQuadro('polaroid')); $('erro-painel').textContent = r.erro; }
+  } catch (e) {
+    a.codigo_polaroid = anterior; desenharKanbanLogistica(defQuadro('polaroid')); $('erro-painel').textContent = 'Não consegui salvar. Tente de novo.';
+  }
 }
 
 async function moverLogistica(def, a, colunaId) {
