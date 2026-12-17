@@ -1491,7 +1491,8 @@ function kcard(a, etapa) {
   }
   if (etapa >= 7 && (a.pacote === 'Presente' || a.pacote === 'Bênção')) {
     const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
-    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    const temCodigos = !!(a.codigos_impressao || '').trim();
+    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid ' + (temCodigos ? 'var(--green)' : 'var(--line)') + ';background:' + (temCodigos ? 'var(--green-soft)' : '#fff') + ';color:' + (temCodigos ? 'var(--green)' : 'inherit') + ';border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
     btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
     el.appendChild(btnCodigos);
   }
@@ -1645,7 +1646,8 @@ function kcardLogistica(a, coluna, ehUltima, def) {
   }
   if (def.botaoCodigos) {
     const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
-    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    const temCodigos = !!(a.codigos_impressao || '').trim();
+    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid ' + (temCodigos ? 'var(--green)' : 'var(--line)') + ';background:' + (temCodigos ? 'var(--green-soft)' : '#fff') + ';color:' + (temCodigos ? 'var(--green)' : 'inherit') + ';border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
     btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
     el.appendChild(btnCodigos);
   }
