@@ -353,6 +353,15 @@ a.zap:hover{text-decoration:underline}
               <option value="pago">Restante pago</option>
             </select>
           </div>
+          <div>
+            <label for="filtro-extras">Fotos extras</label>
+            <select id="filtro-extras">
+              <option value="">Todos</option>
+              <option value="pendente">Comprou e deve</option>
+              <option value="pago">Comprou e pagou</option>
+              <option value="nao">Não comprou</option>
+            </select>
+          </div>
         </div>
         <label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-weight:400">
           <input type="checkbox" id="filtro-restantes" style="width:auto">
@@ -1072,10 +1081,18 @@ function desenhar() {
   if (filtroRestante) {
     listaVisivel = listaVisivel.filter((a) => filtroRestante === 'pago' ? a.saldo_pago : !a.saldo_pago);
   }
+  if (filtroExtras) {
+    listaVisivel = listaVisivel.filter((a) => {
+      const comprou = (a.fotos_extras || 0) > 0;
+      if (filtroExtras === 'nao') return !comprou;
+      if (!comprou) return false;
+      return filtroExtras === 'pago' ? a.extras_pago : !a.extras_pago;
+    });
+  }
   if (filtroRestantes) {
     listaVisivel = listaVisivel.filter((a) => a.data >= iso(new Date()));
   }
-  const algumFiltro = buscaWhatsapp || filtroOrigem || filtroPacote || filtroCenario || filtroStatus || filtroRestante || filtroRestantes;
+  const algumFiltro = buscaWhatsapp || filtroOrigem || filtroPacote || filtroCenario || filtroStatus || filtroRestante || filtroExtras || filtroRestantes;
   if (!listaVisivel.length) {
     lista.innerHTML = '<p class="vazio">' + (algumFiltro ? 'Nenhum agendamento com esses filtros.' : 'Nenhum agendamento neste período.') + '</p>';
     return;
@@ -2479,7 +2496,7 @@ $('busca-whatsapp').addEventListener('input', (e) => {
   buscaWhatsapp = e.target.value.trim();
   desenhar();
 });
-let filtroOrigem = '', filtroPacote = '', filtroCenario = '', filtroStatus = '', filtroRestante = '';
+let filtroOrigem = '', filtroPacote = '', filtroCenario = '', filtroStatus = '', filtroRestante = '', filtroExtras = '';
 let filtroRestantes = false;
 ORIGENS.forEach((o) => { $('filtro-origem').innerHTML += '<option value="' + o + '">' + o + '</option>'; });
 $('filtro-origem').innerHTML += '<option value="none">Não informado</option>';
@@ -2491,12 +2508,13 @@ $('filtro-pacote').addEventListener('change', (e) => { filtroPacote = e.target.v
 $('filtro-cenario').addEventListener('change', (e) => { filtroCenario = e.target.value; desenhar(); });
 $('filtro-status').addEventListener('change', (e) => { filtroStatus = e.target.value; desenhar(); });
 $('filtro-restante').addEventListener('change', (e) => { filtroRestante = e.target.value; desenhar(); });
+$('filtro-extras').addEventListener('change', (e) => { filtroExtras = e.target.value; desenhar(); });
 $('filtro-restantes').addEventListener('change', (e) => { filtroRestantes = e.target.checked; desenhar(); });
 $('filtro-limpar').addEventListener('click', () => {
-  filtroOrigem = filtroPacote = filtroCenario = filtroStatus = filtroRestante = '';
+  filtroOrigem = filtroPacote = filtroCenario = filtroStatus = filtroRestante = filtroExtras = '';
   filtroRestantes = false;
   buscaWhatsapp = '';
-  $('filtro-origem').value = ''; $('filtro-pacote').value = ''; $('filtro-cenario').value = ''; $('filtro-status').value = ''; $('filtro-restante').value = '';
+  $('filtro-origem').value = ''; $('filtro-pacote').value = ''; $('filtro-cenario').value = ''; $('filtro-status').value = ''; $('filtro-restante').value = ''; $('filtro-extras').value = '';
   $('filtro-restantes').checked = false;
   $('busca-whatsapp').value = '';
   desenhar();
