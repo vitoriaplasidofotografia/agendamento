@@ -1489,6 +1489,12 @@ function kcard(a, etapa) {
     const prazoEl = document.createElement('div'); prazoEl.className = 'prazo'; prazoEl.textContent = prazo.texto;
     el.appendChild(prazoEl);
   }
+  if (etapa >= 7 && (a.pacote === 'Presente' || a.pacote === 'Bênção')) {
+    const btnCodigos = document.createElement('button'); btnCodigos.type = 'button'; btnCodigos.textContent = 'Códigos de impressão';
+    btnCodigos.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
+    el.appendChild(btnCodigos);
+  }
   if ((etapa === 11 && a.pacote === 'Laço') || etapa === 17) el.classList.add('kcard-finalizado');
   return el;
 }
