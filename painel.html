@@ -702,8 +702,9 @@ const PRECO_FOTO_EXTRA = FOTO_EXTRA_CHEIA_LOTE[0];
 const PRECO_FOTO_EXTRA_ACIMA5 = FOTO_EXTRA_PROMO_LOTE[0];
 /* ensaios a partir de 26/11/2026: tabela nova por faixa de quantidade, não depende mais do lote */
 const FOTO_EXTRA_NOVA_DESDE = '2026-11-26';
+// faixa "até 4" reajustou de 14,90 pra 16,90 a partir dessa data; sessões anteriores (já combinadas em 14,90) continuam em 14,90
+const FOTO_EXTRA_ATE4_REAJUSTE_DESDE = '2026-12-09';
 const FOTO_EXTRA_NOVA_FAIXAS = [
-  { ate: 4, valor: 16.90 },
   { ate: 9, valor: 12.90 },
   { ate: Infinity, valor: 9.90 },
 ];
@@ -719,6 +720,7 @@ function valorFotosExtras(q, lote, data, id) {
     return q * FOTO_EXTRA_PRECO_EXCECAO[id];
   }
   if (data && String(data) >= FOTO_EXTRA_NOVA_DESDE) {
+    if (q <= 4) return q * (String(data) >= FOTO_EXTRA_ATE4_REAJUSTE_DESDE ? 16.90 : 14.90);
     const faixa = FOTO_EXTRA_NOVA_FAIXAS.find(function (f) { return q <= f.ate; });
     return q * faixa.valor;
   }
@@ -1846,7 +1848,8 @@ function abrirModal(a, etapa) {
     if (a.id && FOTO_EXTRA_PRECO_EXCECAO.hasOwnProperty(a.id)) {
       rotuloFaixas = 'combinado · R$ ' + FOTO_EXTRA_PRECO_EXCECAO[a.id].toFixed(2).replace('.', ',') + ' cada';
     } else if (usaTabelaNova) {
-      rotuloFaixas = 'até 4: R$ 16,90 cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
+      const valorAte4 = String(a.data) >= FOTO_EXTRA_ATE4_REAJUSTE_DESDE ? '16,90' : '14,90';
+      rotuloFaixas = 'até 4: R$ ' + valorAte4 + ' cada · 5 a 9: R$ 12,90 cada · 10 ou mais: R$ 9,90 cada';
     } else {
       const idxLote = Math.min(Math.max(a.lote || 0, 0), FOTO_EXTRA_CHEIA_LOTE.length - 1);
       rotuloFaixas = LOTE_NOMES[idxLote] + ' · até 4: R$ ' + FOTO_EXTRA_CHEIA_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada · 5 ou mais: R$ ' + FOTO_EXTRA_PROMO_LOTE[idxLote].toFixed(2).replace('.', ',') + ' cada';
