@@ -1670,6 +1670,22 @@ function kcardLogistica(a, coluna, ehUltima, def) {
     btnCodigos.addEventListener('click', (e) => { e.stopPropagation(); abrirModalCodigosImpressao(a); });
     el.appendChild(btnCodigos);
   }
+  if (def.quadro === 'impressao') {
+    const btnQtd = document.createElement('button'); btnQtd.type = 'button';
+    const qtdAtual = a.qtd_impressao != null ? a.qtd_impressao : qtdImpressaoPadrao(a.pacote);
+    btnQtd.textContent = 'Fotos para imprimir: ' + qtdAtual;
+    btnQtd.style.cssText = 'margin-top:6px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;font-size:11px;cursor:pointer';
+    btnQtd.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const novo = prompt('Quantidade de fotos pra imprimir (padrão do pacote ' + a.pacote + ': ' + qtdImpressaoPadrao(a.pacote) + '):', String(qtdAtual));
+      if (novo === null) return;
+      const n = parseInt(novo, 10);
+      if (isNaN(n) || n < 0) return;
+      if (n === qtdAtual) return;
+      salvarQtdImpressao(a, n);
+    });
+    el.appendChild(btnQtd);
+  }
   if (def.quadro === 'polaroid') {
     const btnPolaroid = document.createElement('button'); btnPolaroid.type = 'button';
     btnPolaroid.textContent = 'Nº do Polaroide: ' + (a.codigo_polaroid || '—');
@@ -1684,6 +1700,24 @@ function kcardLogistica(a, coluna, ehUltima, def) {
   }
   if (ehUltima) el.classList.add('kcard-finalizado');
   return el;
+}
+
+function qtdImpressaoPadrao(pacote) {
+  if (pacote === 'Bênção') return 10;
+  if (pacote === 'Presente') return 5;
+  return 0;
+}
+
+async function salvarQtdImpressao(a, novaQtd) {
+  const anterior = a.qtd_impressao != null ? a.qtd_impressao : qtdImpressaoPadrao(a.pacote);
+  a.qtd_impressao = novaQtd;
+  desenharKanbanLogistica(defQuadro('impressao'));
+  try {
+    const r = await chamar({ acao: 'qtd_impressao', senha: senha, id: a.id, qtd: novaQtd });
+    if (!r.ok) { a.qtd_impressao = anterior; desenharKanbanLogistica(defQuadro('impressao')); $('erro-painel').textContent = r.erro; }
+  } catch (e) {
+    a.qtd_impressao = anterior; desenharKanbanLogistica(defQuadro('impressao')); $('erro-painel').textContent = 'Não consegui salvar. Tente de novo.';
+  }
 }
 
 async function salvarCodigoPolaroid(a, novoCodigo) {
