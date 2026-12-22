@@ -3222,7 +3222,7 @@ function abrirModalGerarLink() {
   html += '<label for="gl-data">Data</label><input type="date" id="gl-data">';
   html += '<label for="gl-horario">Horário</label><select id="gl-horario"><option value="">Escolha a data primeiro</option></select>';
   html += '<label for="gl-pacote">Pacote</label><select id="gl-pacote">' + Object.keys(CUSTO_PACOTE).map((p) => '<option value="' + p + '">' + p + '</option>').join('') + '</select>';
-  html += '<label for="gl-lote">Lote</label><select id="gl-lote"><option value="0">1º lote</option><option value="1">2º lote</option><option value="2">3º lote</option></select>';
+  html += '<label for="gl-lote">Lote</label><select id="gl-lote"><option value="2" selected>3º lote</option></select>';
   html += '<p id="gl-preco" class="atualiza" style="text-align:left;margin:4px 0 0"></p>';
   html += '<label for="gl-cenario">Cenário</label><select id="gl-cenario">' + CENARIOS.map((c) => '<option value="' + c + '">' + c + '</option>').join('') + '</select>';
   html += '<button class="btn prim" id="gl-gerar" type="button" style="width:100%;margin-top:14px">Gerar link</button>';
@@ -3271,7 +3271,6 @@ function abrirModalGerarLink() {
       horarioSel.innerHTML = todos.length
         ? todos.map((h) => '<option value="' + h + '"' + (ocupados.indexOf(h) !== -1 ? ' disabled' : '') + '>' + h + (ocupados.indexOf(h) !== -1 ? ' — já ocupado' : '') + '</option>').join('')
         : '<option value="">Sem horário nesse dia</option>';
-      if (rc.ok) $('gl-lote').value = String(rc.lote_index);
       atualizarPrecoLink();
     } catch (e) {
       horarioSel.innerHTML = '<option value="">Erro ao buscar</option>';
@@ -3359,7 +3358,7 @@ function abrirModalGerarLinkEscolha() {
     msg.textContent = '';
     if (!data || !hora) { msg.textContent = 'Escolha a data e o horário.'; return; }
     const link = 'https://vitoriaplasidofotografia.github.io/agendamento/confirmar/?' +
-      new URLSearchParams({ data: data, hora: hora }).toString();
+      new URLSearchParams({ data: data, hora: hora, lote: '2' }).toString();
     $('gle-link').value = link;
     $('gle-mensagem').value = 'Para realizar o seu agendamento, só peço que entre nesse link, escolha o pacote e o cenário, finalize com seus dados certinho e conclua o pagamento do sinal ao final❤️🫶\n\n' + link;
     $('gle-resultado').hidden = false;
