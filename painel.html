@@ -78,7 +78,7 @@ input:focus,select:focus{border-color:var(--blue)}
 .tag.ok{color:var(--green);background:var(--green-soft)}
 .tag.canc{color:#9b9a97;background:#f1f1ef;text-decoration:line-through}
 .tag.novo{color:#fff;background:var(--purple)}
-.tag.resta{color:var(--blue);background:var(--blue-soft)}
+.tag.resta{color:var(--red);background:var(--red-soft)}
 .tag.extras{color:var(--purple);background:var(--purple-soft)}
 .tag.origem{color:var(--soft);background:var(--bg2)}
 .select-origem{font-family:var(--sans);font-size:12px;color:var(--soft);background:var(--bg2);border:1px solid var(--line);border-radius:var(--raio-p);padding:2px 6px}
@@ -2267,7 +2267,7 @@ function linha(a) {
     const meta2 = document.createElement('div'); meta2.className = 'meta sensivel';
     const tagSaldo = document.createElement('span');
     tagSaldo.className = 'tag ' + (a.saldo_pago ? 'ok' : 'aguard');
-    tagSaldo.textContent = a.saldo_pago ? '70% pago' : '70% pendente';
+    tagSaldo.textContent = a.saldo_pago ? '70% pago' : '70% pendente · ' + formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt));
     meta2.appendChild(tagSaldo);
     if (a.fotos_extras > 0) {
       const tagExtras = document.createElement('span'); tagExtras.className = 'tag ' + (a.extras_pago ? 'ok' : 'extras');
@@ -2346,7 +2346,7 @@ function linhaFinanceira(a) {
   if (a.status !== STATUS_CANC) {
     const tagSaldo = document.createElement('span');
     tagSaldo.className = 'tag ' + (a.saldo_pago ? 'ok' : 'aguard');
-    tagSaldo.textContent = a.saldo_pago ? '70% pago' : '70% pendente';
+    tagSaldo.textContent = a.saldo_pago ? '70% pago' : '70% pendente · ' + formatarReais(lerReais(a.valor_txt) - lerReais(a.sinal_txt));
     linha2.appendChild(tagSaldo);
     if (a.fotos_extras > 0) {
       const tagExtras = document.createElement('span'); tagExtras.className = 'tag ' + (a.extras_pago ? 'ok' : 'extras');
